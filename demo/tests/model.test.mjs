@@ -22,7 +22,13 @@ test('terminal replay displays the selected sample position and rejects invalid 
   const csv = run('--csv');
   assert.equal(csv.status, 0);
   assert.equal(csv.stdout, replayCsv(new DemoStore().history.find(game => game.sample).moves));
-  for (const args of [['10'], ['2.5'], ['1', '2'], ['--csv', '8']]) {
+  const fullRows = csv.stdout.trimEnd().split('\r\n');
+  for (const step of [0, 1, 8, 9]) {
+    const partial = run('--csv', String(step));
+    assert.equal(partial.status, 0);
+    assert.equal(partial.stdout, fullRows.slice(0, step + 1).join('\r\n') + '\r\n');
+  }
+  for (const args of [['10'], ['2.5'], ['1', '2'], ['--csv', '10'], ['--csv', '-1'], ['--csv', '2.5'], ['--csv', '8', '9']]) {
     const result = run(...args);
     assert.equal(result.status, 1);
     assert.equal(result.stdout, '');

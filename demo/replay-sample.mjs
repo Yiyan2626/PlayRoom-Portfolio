@@ -5,8 +5,9 @@ const { moves } = new DemoStore().history.find(game => game.sample);
 const args = process.argv.slice(2);
 const raw = args[0] ?? String(moves.length);
 const validStep = value => /^(0|[1-9]\d*)$/.test(value) && Number(value) <= moves.length;
-if (args.length === 1 && raw === '--csv') {
-  process.stdout.write(replayCsv(moves));
+if (raw === '--csv' && (args.length === 1 || (args.length === 2 && validStep(args[1])))) {
+  const step = Number(args[1] ?? moves.length);
+  process.stdout.write(replayCsv(moves.slice(0, step)));
 } else if (raw === '--check' && args.length === 3 && validStep(args[1]) && Number(args[1]) > 0 && /^[a-o](?:[1-9]|1[0-5])$/i.test(args[2])) {
   const expected = notation(moves[Number(args[1]) - 1]);
   const claimed = args[2].toUpperCase();
@@ -28,7 +29,7 @@ if (args.length === 1 && raw === '--csv') {
   const result = index === -1 ? 'empty' : `move ${index + 1}, ${moves[index].stone === 1 ? 'black' : 'white'}`;
   console.log(`${position}: ${result}`);
 } else if (args.length > 1 || !validStep(raw)) {
-  console.error(`Usage: node demo/replay-sample.mjs [0..${moves.length} | --csv | --check MOVE A1..O15 | --at A1..O15 [0..${moves.length}] | --between FROM TO (0..${moves.length})]`);
+  console.error(`Usage: node demo/replay-sample.mjs [0..${moves.length} | --csv [STEP] | --check MOVE A1..O15 | --at A1..O15 [0..${moves.length}] | --between FROM TO (0..${moves.length})]`);
   process.exitCode = 1;
 } else {
   const step = Number(raw);

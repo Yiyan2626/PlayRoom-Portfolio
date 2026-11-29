@@ -42,7 +42,7 @@ python demo/serve.py
 
 也可以只用 Node.js 在终端回放同一份示例棋谱，无需启动服务。运行 `node demo/replay-sample.mjs 8`，第 8 行的 D–G 列有四颗黑子，第 9 行的 G 列是刚下的白子。再运行 `node demo/replay-sample.mjs` 查看终局：黑方在 H8 连成五子。传 `0` 可查看空棋盘。
 
-运行 `node demo/replay-sample.mjs --csv` 可在终端取得与网页导出相同的完整示例棋谱：第一手是 `1,black,D8`，最后一手是 `9,black,H8`。输出只包含 CSV，可直接交给下一个工具读取。
+运行 `node demo/replay-sample.mjs --csv` 可在终端取得与网页导出相同的完整示例棋谱：第一手是 `1,black,D8`，最后一手是 `9,black,H8`。输出只包含 CSV，可直接交给下一个工具读取。要保存回放到第 8 手时的棋谱，用 `node demo/replay-sample.mjs --csv 8`。传 `0` 只输出表头。
 
 想知道示例棋盘上某颗子是哪一手下的，运行 `node demo/replay-sample.mjs --at H8`，会得到 `H8: move 9, black`。查询空交点 `O15` 会得到 `O15: empty`。列为 A–O，行号为 1–15；列名不区分大小写。
 
@@ -63,6 +63,6 @@ node --test demo/tests/model.test.mjs
 
 ## 开发记录怎么读
 
-[项目博客](docs/blog/README.md)：每个学习日用一个具体问题记录项目里的技术取舍。最新文章是[《删掉一道错题，通过率涨了多少？》](blog/2026-11-28-fixed-replay-checks.md)。
+[项目博客](docs/blog/README.md)：每个学习日用一个具体问题记录项目里的技术取舍。最新文章是[《第八手时，H8 上有棋子吗？》](blog/2026-11-29-replay-prefix.md)。
 
 公开仓库于 2026-11-18 从经筛选的项目代码建立。[开发时间线](docs/development-log.md)记录原工程中已核对的真实日期与成果；早期日期是历史整理，不是补造的公开提交。之后本仓库的真实变化可以直接在 `main` 的提交记录查看。
