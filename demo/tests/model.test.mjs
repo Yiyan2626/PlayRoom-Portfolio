@@ -327,3 +327,24 @@ test('move claims distinguish a matching square, a wrong square and invalid inpu
     assert.equal(check(...args).status, 1);
   }
 });
+
+test('CSV validator replays the public export and rejects edits that break the rules', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const check = input => spawnSync(process.execPath, [cli], { input, encoding: 'utf8' });
+  const moves = new DemoStore().history.find(game => game.sample).moves;
+  const csv = replayCsv(moves);
+  for (const step of [0, 2, moves.length]) {
+    const result = check(replayCsv(moves.slice(0, step)));
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.trim(), `Valid replay (${step} moves)`);
+  }
+  assert.equal(check('\uFEFF' + csv.trimEnd().replaceAll('\r\n', '\n')).status, 0);
+  for (const bad of [csv.replace('position', 'square'), csv.replace('2,white', '3,white'),
+    csv.replace('2,white', '2,black'), csv.replace('D9', 'D8'), csv.replace('H8', 'H16'),
+    csv + '10,white,A1\n']) {
+    const result = check(bad);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.ok(result.stderr.trim());
+  }
+});
