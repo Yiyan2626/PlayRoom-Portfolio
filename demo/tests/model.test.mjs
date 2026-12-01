@@ -348,3 +348,18 @@ test('CSV validator replays the public export and rejects edits that break the r
     assert.ok(result.stderr.trim());
   }
 });
+
+test('CSV error identifies the winning move and the first extra move for either side', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const sample = new DemoStore().history.find(game => game.sample).moves;
+  const blackWin = replayCsv(sample);
+  // Move black's fifth stone away so white can complete a row on the next turn.
+  const whiteWin = blackWin.replace('9,black,H8', '9,black,A1') + '10,white,H9\n';
+  for (const [game, extra, win] of [[blackWin, '10,white,H9', 9], [whiteWin, '11,black,B1', 10]]) {
+    const run = input => spawnSync(process.execPath, [cli], { input, encoding: 'utf8' });
+    assert.equal(run(game).status, 0);
+    const rejected = run(game + extra + '\n');
+    assert.equal(rejected.status, 1);
+    assert.equal(rejected.stderr.trim(), `棋谱在五子连线后仍有落子：第 ${win} 手成五，第 ${win + 1} 手多余`);
+  }
+});
