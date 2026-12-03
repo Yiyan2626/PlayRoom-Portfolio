@@ -363,3 +363,14 @@ test('CSV error identifies the winning move and the first extra move for either 
     assert.equal(rejected.stderr.trim(), `棋谱在五子连线后仍有落子：第 ${win} 手成五，第 ${win + 1} 手多余`);
   }
 });
+
+test('a replay prefix is valid until a later move revisits the occupied corner', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const check = input => spawnSync(process.execPath, [cli], { input, encoding: 'utf8' });
+  const prefix = 'move,stone,position\n1,black,A1\n2,white,O15\n3,black,B1\n';
+  assert.equal(check(prefix).status, 0);
+  assert.equal(check(prefix + '4,white,O14\n').status, 0);
+  const result = check(prefix + '4,white,O15\n');
+  assert.equal(result.status, 1);
+  assert.equal(result.stderr.trim(), '棋谱包含非法落子：第 4 手重复落在 O15，第 2 手已占用');
+});
