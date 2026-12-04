@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { DemoStore, SIZE, emptyBoard, hasWon, replayBoard } from '../model.mjs';
 import { replayCsv } from '../replay-export.mjs';
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 test('terminal replay displays the selected sample position and rejects invalid steps', () => {
@@ -373,4 +376,20 @@ test('a replay prefix is valid until a later move revisits the occupied corner',
   const result = check(prefix + '4,white,O15\n');
   assert.equal(result.status, 1);
   assert.equal(result.stderr.trim(), '棋谱包含非法落子：第 4 手重复落在 O15，第 2 手已占用');
+});
+
+test('validate an exported file by path, including spaces and missing files', t => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const dir = mkdtempSync(join(tmpdir(), 'playroom-csv-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'two moves.csv');
+  const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
+  assert.equal(run(file).status, 1);
+  writeFileSync(file, 'move,stone,position\n1,black,A1\n2,white,B1\n');
+  const good = run(file);
+  assert.equal(good.status, 0, good.stderr);
+  assert.equal(good.stdout.trim(), 'Valid replay (2 moves)');
+  writeFileSync(file, 'move,stone,position\n1,black,A1\n2,white,A1\n');
+  assert.match(run(file).stderr, /第 2 手重复落在 A1/);
+  assert.match(run(file, file).stderr, /Usage:/);
 });

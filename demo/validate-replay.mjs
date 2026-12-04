@@ -15,7 +15,9 @@ function validate(text) {
 }
 
 try {
-  const count = validate(readFileSync(0, 'utf8'));
+  const args = process.argv.slice(2);
+  if (args.length > 1) throw new Error('Usage: node demo/validate-replay.mjs [file.csv]');
+  const count = validate(readFileSync(args[0] ?? 0, 'utf8'));
   console.log(`Valid replay (${count} moves)`);
 } catch (error) {
   console.error(error.message);
