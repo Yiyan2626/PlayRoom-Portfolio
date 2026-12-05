@@ -29,7 +29,12 @@ export function replayBoard(moves, step) {
   for (let index = 0; index < step; index++) {
     const { row, col, stone } = moves[index];
     if (!Number.isInteger(row) || !Number.isInteger(col) || row < 0 || row >= SIZE || col < 0 || col >= SIZE ||
-        stone !== (index % 2 === 0 ? 1 : 2)) throw new Error('棋谱包含非法落子');
+        (stone !== 1 && stone !== 2)) throw new Error('棋谱包含非法落子');
+    const expected = index % 2 === 0 ? 1 : 2;
+    if (stone !== expected) {
+      const square = `${String.fromCharCode(65 + col)}${row + 1}`;
+      throw new Error(`棋谱包含非法落子：第 ${index + 1} 手 ${square} 应为${expected === 1 ? '黑' : '白'}棋，记录为${stone === 1 ? '黑' : '白'}棋`);
+    }
     if (board[row][col]) {
       const first = moves.findIndex(move => move.row === row && move.col === col) + 1;
       const square = `${String.fromCharCode(65 + col)}${row + 1}`;

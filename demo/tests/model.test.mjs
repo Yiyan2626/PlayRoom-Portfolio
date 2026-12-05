@@ -393,3 +393,16 @@ test('validate an exported file by path, including spaces and missing files', t 
   assert.match(run(file).stderr, /第 2 手重复落在 A1/);
   assert.match(run(file, file).stderr, /Usage:/);
 });
+
+test('turn errors identify the move, square and both colors', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  for (const [rows, detail] of [
+    ['1,white,O15', '第 1 手 O15 应为黑棋，记录为白棋'],
+    ['1,black,A1\n2,black,B1', '第 2 手 B1 应为白棋，记录为黑棋'],
+  ]) {
+    const input = `move,stone,position\n${rows}\n`;
+    const result = spawnSync(process.execPath, [cli], { input, encoding: 'utf8' });
+    assert.equal(result.status, 1);
+    assert.equal(result.stderr.trim(), `棋谱包含非法落子：${detail}`);
+  }
+});
