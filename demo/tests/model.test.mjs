@@ -352,6 +352,22 @@ test('CSV validator replays the public export and rejects edits that break the r
   }
 });
 
+test('CSV diagnostics preserve the actual move number and distinguish malformed rows', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  for (const [row, message] of [
+    ['3,white,B1', '第 2 条棋谱记录应编号为 2，实际为 3'],
+    ['1,white,B1', '第 2 条棋谱记录应编号为 2，实际为 1'],
+    ['02,white,B1', '第 2 条棋谱记录应编号为 2，实际为 02'],
+    ['2,white', 'Invalid CSV record for move 2'],
+  ]) {
+    const input = `move,stone,position\n1,black,A1\n${row}\n`;
+    const result = spawnSync(process.execPath, [cli], { input, encoding: 'utf8' });
+    assert.equal(result.status, 1);
+    assert.equal(result.stderr.trim(), message);
+    assert.equal(result.stdout, '');
+  }
+});
+
 test('CSV error identifies the winning move and the first extra move for either side', () => {
   const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
   const sample = new DemoStore().history.find(game => game.sample).moves;

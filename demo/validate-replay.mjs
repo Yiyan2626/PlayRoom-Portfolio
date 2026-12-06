@@ -7,7 +7,10 @@ function validate(text) {
   if (lines.shift() !== 'move,stone,position') throw new Error('Expected header move,stone,position');
   const moves = lines.map((line, index) => {
     const fields = /^(\d+),(black|white),([A-O])([1-9]|1[0-5])$/.exec(line);
-    if (!fields || fields[1] !== String(index + 1)) throw new Error(`Invalid CSV record for move ${index + 1}`);
+    if (!fields) throw new Error(`Invalid CSV record for move ${index + 1}`);
+    if (fields[1] !== String(index + 1)) {
+      throw new Error(`第 ${index + 1} 条棋谱记录应编号为 ${index + 1}，实际为 ${fields[1]}`);
+    }
     return { stone: fields[2] === 'black' ? 1 : 2, col: fields[3].charCodeAt(0) - 65, row: Number(fields[4]) - 1 };
   });
   replayBoard(moves, moves.length);
