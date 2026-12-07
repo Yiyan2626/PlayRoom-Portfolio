@@ -394,6 +394,26 @@ test('a replay prefix is valid until a later move revisits the occupied corner',
   assert.equal(result.stderr.trim(), '棋谱包含非法落子：第 4 手重复落在 O15，第 2 手已占用');
 });
 
+test('board preview shows the imported coordinates only after the entire replay is valid', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const preview = input => spawnSync(process.execPath, [cli, '--board'], { input, encoding: 'utf8' });
+  const csv = 'move,stone,position\n1,black,B3\n2,white,O15\n';
+  const result = preview(csv);
+  assert.equal(result.status, 0, result.stderr);
+  const [summary, legend, columns, ...rows] = result.stdout.trimEnd().split(/\r?\n/);
+  assert.equal(summary, 'Valid replay (2 moves)');
+  assert.equal(legend, 'X black, O white, . empty');
+  assert.equal(columns.trim().split(' ').join(''), 'ABCDEFGHIJKLMNO');
+  assert.equal(rows.length, 15);
+  assert.equal(rows[2].trim().split(/\s+/)[2], 'X');
+  assert.equal(rows[14].trim().split(/\s+/)[15], 'O');
+  assert.equal(rows.join('').match(/\./g).length, 223);
+  const invalid = preview(csv + '3,black,B3\n');
+  assert.equal(invalid.status, 1);
+  assert.equal(invalid.stdout, '');
+  assert.match(invalid.stderr, /B3/);
+});
+
 test('validate an exported file by path, including spaces and missing files', t => {
   const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
   const dir = mkdtempSync(join(tmpdir(), 'playroom-csv-'));

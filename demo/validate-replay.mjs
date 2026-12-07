@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { formatBoard } from './board-text.mjs';
 import { replayBoard } from './model.mjs';
 
 // The public exporter writes three unquoted fields and one move per line.
@@ -13,15 +14,20 @@ function validate(text) {
     }
     return { stone: fields[2] === 'black' ? 1 : 2, col: fields[3].charCodeAt(0) - 65, row: Number(fields[4]) - 1 };
   });
-  replayBoard(moves, moves.length);
-  return moves.length;
+  return { board: replayBoard(moves, moves.length), count: moves.length };
 }
 
 try {
   const args = process.argv.slice(2);
-  if (args.length > 1) throw new Error('Usage: node demo/validate-replay.mjs [file.csv]');
-  const count = validate(readFileSync(args[0] ?? 0, 'utf8'));
+  const showBoard = args[0] === '--board';
+  if (showBoard) args.shift();
+  if (args.length > 1) throw new Error('Usage: node demo/validate-replay.mjs [--board] [file.csv]');
+  const { count, board } = validate(readFileSync(args[0] ?? 0, 'utf8'));
   console.log(`Valid replay (${count} moves)`);
+  if (showBoard) {
+    console.log('X black, O white, . empty');
+    console.log(formatBoard(board));
+  }
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

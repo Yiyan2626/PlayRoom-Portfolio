@@ -44,7 +44,7 @@ python demo/serve.py
 
 运行 `node demo/replay-sample.mjs --csv` 可在终端取得与网页导出相同的完整示例棋谱：第一手是 `1,black,D8`，最后一手是 `9,black,H8`。输出只包含 CSV，可直接交给下一个工具读取。要保存回放到第 8 手时的棋谱，用 `node demo/replay-sample.mjs --csv 8`。传 `0` 只输出表头。
 
-要检查已下载的 UTF-8 文件，可运行 `node demo/validate-replay.mjs "two moves.csv"`。验证导出的 CSV 能否逐手回放，运行 `node demo/replay-sample.mjs --csv 2 | node demo/validate-replay.mjs`。重复落在同一格、手数跳号或胜负已定后继续落子都会返回非零退出码。
+要在终端查看下载棋谱的局面，可运行 `node demo/validate-replay.mjs --board "two moves.csv"`。要检查已下载的 UTF-8 文件，可运行 `node demo/validate-replay.mjs "two moves.csv"`。验证导出的 CSV 能否逐手回放，运行 `node demo/replay-sample.mjs --csv 2 | node demo/validate-replay.mjs`。重复落在同一格、手数跳号或胜负已定后继续落子都会返回非零退出码。
 
 想知道示例棋盘上某颗子是哪一手下的，运行 `node demo/replay-sample.mjs --at H8`，会得到 `H8: move 9, black`。查询空交点 `O15` 会得到 `O15: empty`。列为 A–O，行号为 1–15；列名不区分大小写。
 
@@ -65,6 +65,6 @@ node --test demo/tests/model.test.mjs
 
 ## 开发记录怎么读
 
-[项目博客](docs/blog/README.md)：每个学习日用一个具体问题记录项目里的技术取舍。最新文章是[《棋谱里第一手之后为什么不能直接写第三手？》](blog/2026-12-06-move-number.md)。
+[项目博客](docs/blog/README.md)：每个学习日用一个具体问题记录项目里的技术取舍。最新文章是[《怎样在下载的棋谱里找到 B3 上的黑棋？》](blog/2026-12-07-csv-board.md)。
 
 公开仓库于 2026-11-18 从经筛选的项目代码建立。[开发时间线](docs/development-log.md)记录原工程中已核对的真实日期与成果；早期日期是历史整理，不是补造的公开提交。之后本仓库的真实变化可以直接在 `main` 的提交记录查看。

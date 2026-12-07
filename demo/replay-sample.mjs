@@ -1,3 +1,4 @@
+import { formatBoard } from './board-text.mjs';
 import { DemoStore, replayBoard } from './model.mjs';
 import { notation, replayCsv } from './replay-export.mjs';
 
@@ -36,8 +37,5 @@ if (raw === '--csv' && (args.length === 1 || (args.length === 2 && validStep(arg
   const board = replayBoard(moves, step);
   const last = step ? notation(moves[step - 1]) : '-';
   console.log(`Step ${step}/${moves.length} | last: ${last} | X black, O white, . empty`);
-  console.log('   ' + board[0].map((_, col) => String.fromCharCode(65 + col)).join(' '));
-  for (const [i, row] of board.entries()) {
-    console.log(String(i + 1).padStart(2) + ' ' + row.map(stone => '.XO'[stone]).join(' '));
-  }
+  console.log(formatBoard(board));
 }
