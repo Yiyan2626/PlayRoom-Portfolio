@@ -238,6 +238,18 @@ class GomokuRulesTest {
     }
 
     @Test
+    void horizontalLineStopsAtRightEdge() {
+        var board = new Board();
+        for (int col : new int[]{12, 13, 14}) {
+            board = board.place(new BoardPosition(7, col), StoneColor.BLACK);
+        }
+        board = board.place(new BoardPosition(8, 0), StoneColor.BLACK);
+        var last = new BoardPosition(8, 1);
+        board = board.place(last, StoneColor.BLACK);
+        assertEquals(GameOutcome.ONGOING, GomokuRules.evaluate(board, last));
+    }
+
+    @Test
     void gapBetweenStonesDoesNotWin() {
         Board board = new Board();
         for (int col : new int[]{3, 4, 7, 8}) {
