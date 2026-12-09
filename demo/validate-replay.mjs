@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { formatBoard } from './board-text.mjs';
-import { replayBoard } from './model.mjs';
+import { notation } from './replay-export.mjs';
+import { hasWon, replayBoard } from './model.mjs';
 
 // The public exporter writes three unquoted fields and one move per line.
 function validate(text) {
@@ -14,17 +15,24 @@ function validate(text) {
     }
     return { stone: fields[2] === 'black' ? 1 : 2, col: fields[3].charCodeAt(0) - 65, row: Number(fields[4]) - 1 };
   });
-  return { board: replayBoard(moves, moves.length), count: moves.length };
+  return { board: replayBoard(moves, moves.length), count: moves.length, last: moves.at(-1) };
 }
 
 try {
   const args = process.argv.slice(2);
-  const showBoard = args[0] === '--board';
-  if (showBoard) args.shift();
-  if (args.length > 1) throw new Error('Usage: node demo/validate-replay.mjs [--board] [file.csv]');
-  const { count, board } = validate(readFileSync(args[0] ?? 0, 'utf8'));
+  const mode = ['--board', '--five'].includes(args[0]) ? args.shift() : null;
+  if (args.length > 1) throw new Error('Usage: node demo/validate-replay.mjs [--board | --five] [file.csv]');
+  const { count, board, last } = validate(readFileSync(args[0] ?? 0, 'utf8'));
   console.log(`Valid replay (${count} moves)`);
-  if (showBoard) {
+  if (mode === '--five') {
+    if (last && hasWon(board, last.row, last.col)) {
+      const color = last.stone === 1 ? 'black' : 'white';
+      console.log(`Five in a row: ${color}, move ${count} at ${notation(last)}`);
+    } else {
+      console.log('No five in the recorded moves.');
+    }
+  }
+  if (mode === '--board') {
     console.log('X black, O white, . empty');
     console.log(formatBoard(board));
   }

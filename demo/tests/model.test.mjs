@@ -442,3 +442,24 @@ test('turn errors identify the move, square and both colors', () => {
     assert.equal(result.stderr.trim(), `棋谱包含非法落子：${detail}`);
   }
 });
+
+test('five report identifies the decisive move only after validating the whole CSV', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const run = input => spawnSync(process.execPath, [cli, '--five'], { input, encoding: 'utf8' });
+  const sample = new DemoStore().history.find(game => game.sample).moves;
+  const black = replayCsv(sample);
+  const white = black.replace('9,black,H8', '9,black,A1') + '10,white,H9\n';
+  for (const [csv, expected] of [
+    [replayCsv([]), 'No five in the recorded moves.'],
+    [replayCsv(sample.slice(0, 8)), 'No five in the recorded moves.'],
+    [black, 'Five in a row: black, move 9 at H8'],
+    [white, 'Five in a row: white, move 10 at H9'],
+  ]) {
+    const result = run(csv);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.trimEnd().split(/\r?\n/).at(-1), expected);
+  }
+  const invalid = run(white + '11,black,B2\n');
+  assert.equal(invalid.status, 1);
+  assert.equal(invalid.stdout, '');
+});
