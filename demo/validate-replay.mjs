@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { formatBoard } from './board-text.mjs';
 import { notation } from './replay-export.mjs';
-import { hasWon, replayBoard } from './model.mjs';
+import { replayBoard, winningRun } from './model.mjs';
 
 // The public exporter writes three unquoted fields and one move per line.
 function validate(text) {
@@ -25,9 +25,10 @@ try {
   const { count, board, last } = validate(readFileSync(args[0] ?? 0, 'utf8'));
   console.log(`Valid replay (${count} moves)`);
   if (mode === '--five') {
-    if (last && hasWon(board, last.row, last.col)) {
+    const run = last && winningRun(board, last.row, last.col);
+    if (run && run.count >= 5) {
       const color = last.stone === 1 ? 'black' : 'white';
-      console.log(`Five in a row: ${color}, move ${count} at ${notation(last)}`);
+      console.log(`${color} wins: ${run.count} in a row (${run.direction}), move ${count} at ${notation(last)}`);
     } else {
       console.log('No five in the recorded moves.');
     }

@@ -452,8 +452,8 @@ test('five report identifies the decisive move only after validating the whole C
   for (const [csv, expected] of [
     [replayCsv([]), 'No five in the recorded moves.'],
     [replayCsv(sample.slice(0, 8)), 'No five in the recorded moves.'],
-    [black, 'Five in a row: black, move 9 at H8'],
-    [white, 'Five in a row: white, move 10 at H9'],
+    [black, 'black wins: 5 in a row (horizontal), move 9 at H8'],
+    [white, 'white wins: 5 in a row (horizontal), move 10 at H9'],
   ]) {
     const result = run(csv);
     assert.equal(result.status, 0, result.stderr);
@@ -462,4 +462,8 @@ test('five report identifies the decisive move only after validating the whole C
   const invalid = run(white + '11,black,B2\n');
   assert.equal(invalid.status, 1);
   assert.equal(invalid.stdout, '');
+  const overline = 'move,stone,position\n1,black,A1\n2,white,A3\n3,black,B1\n4,white,C3\n5,black,D1\n6,white,E3\n7,black,E1\n8,white,G3\n9,black,F1\n10,white,I3\n11,black,C1\n';
+  const longWin = run(overline);
+  assert.equal(longWin.status, 0, longWin.stderr);
+  assert.equal(longWin.stdout.trimEnd().split(/\r?\n/).at(-1), 'black wins: 6 in a row (horizontal), move 11 at C1');
 });

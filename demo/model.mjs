@@ -8,10 +8,17 @@ export const PLAYERS = [
 export const emptyBoard = () => Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
 export const player = id => PLAYERS.find(item => item.id === id);
 
-export function hasWon(board, row, col) {
+export function winningRun(board, row, col) {
   const stone = board[row]?.[col];
-  if (!stone) return false;
-  return [[0, 1], [1, 0], [1, 1], [1, -1]].some(([dr, dc]) => {
+  if (!stone) return null;
+  const directions = [
+    { name: 'horizontal', dr: 0, dc: 1 },
+    { name: 'vertical', dr: 1, dc: 0 },
+    { name: 'diagonal', dr: 1, dc: 1 },
+    { name: 'anti-diagonal', dr: 1, dc: -1 },
+  ];
+  let longest = null;
+  for (const { name, dr, dc } of directions) {
     let count = 1;
     for (const sign of [-1, 1]) {
       let r = row + dr * sign, c = col + dc * sign;
@@ -19,8 +26,13 @@ export function hasWon(board, row, col) {
         count++; r += dr * sign; c += dc * sign;
       }
     }
-    return count >= 5;
-  });
+    if (!longest || count > longest.count) longest = { count, direction: name };
+  }
+  return longest;
+}
+
+export function hasWon(board, row, col) {
+  return (winningRun(board, row, col)?.count ?? 0) >= 5;
 }
 
 export function replayBoard(moves, step) {
