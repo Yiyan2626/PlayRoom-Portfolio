@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { DemoStore, SIZE, emptyBoard, hasWon, replayBoard } from '../model.mjs';
 import { replayCsv } from '../replay-export.mjs';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -462,8 +462,29 @@ test('five report identifies the decisive move only after validating the whole C
   const invalid = run(white + '11,black,B2\n');
   assert.equal(invalid.status, 1);
   assert.equal(invalid.stdout, '');
-  const overline = 'move,stone,position\n1,black,A1\n2,white,A3\n3,black,B1\n4,white,C3\n5,black,D1\n6,white,E3\n7,black,E1\n8,white,G3\n9,black,F1\n10,white,I3\n11,black,C1\n';
+  const overline = readFileSync(new URL('../examples/bridge.csv', import.meta.url), 'utf8');
   const longWin = run(overline);
   assert.equal(longWin.status, 0, longWin.stderr);
   assert.equal(longWin.stdout.trimEnd().split(/\r?\n/).at(-1), 'black wins: 6 in a row (horizontal), move 11 at C1');
+});
+
+test('line report lists only connected stones through the last move, in board order', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const run = input => spawnSync(process.execPath, [cli, '--line'], { input, encoding: 'utf8' });
+  const bridge = readFileSync(new URL('../examples/bridge.csv', import.meta.url), 'utf8');
+  for (const [input, expected] of [
+    [bridge, 'Move 11 at C1: 6 (horizontal): A1 B1 C1 D1 E1 F1'],
+    [bridge.replace('11,black,C1', '11,black,G1'), 'Move 11 at G1: 4 (horizontal): D1 E1 F1 G1'],
+    ['move,stone,position\n1,black,M3\n2,white,A1\n3,black,O1\n4,white,A2\n5,black,N2\n',
+      'Move 5 at N2: 3 (anti-diagonal): O1 N2 M3'],
+    [replayCsv([]), 'No moves recorded.'],
+  ]) {
+    const result = run(input);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.trimEnd().split(/\r?\n/).at(-1), expected);
+  }
+  const invalid = run(bridge.replace('11,black,C1', '11,black,A1'));
+  assert.equal(invalid.status, 1);
+  assert.equal(invalid.stdout, '');
+  assert.match(invalid.stderr, /A1/);
 });

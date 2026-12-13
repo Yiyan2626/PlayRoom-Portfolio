@@ -20,13 +20,22 @@ function validate(text) {
 
 try {
   const args = process.argv.slice(2);
-  const mode = ['--board', '--five'].includes(args[0]) ? args.shift() : null;
-  if (args.length > 1) throw new Error('Usage: node demo/validate-replay.mjs [--board | --five] [file.csv]');
+  const mode = ['--board', '--five', '--line'].includes(args[0]) ? args.shift() : null;
+  if (args.length > 1) throw new Error('Usage: node demo/validate-replay.mjs [--board | --five | --line] [file.csv]');
   const { count, board, last } = validate(readFileSync(args[0] ?? 0, 'utf8'));
   console.log(`Valid replay (${count} moves)`);
-  if (mode === '--five') {
+  if (mode === '--five' || mode === '--line') {
     const run = last && winningRun(board, last.row, last.col);
-    if (run && run.count >= 5) {
+    if (mode === '--line' && !run) {
+      console.log('No moves recorded.');
+    } else if (mode === '--line') {
+      const { count: length, direction, before, dr, dc } = run;
+      const squares = Array.from({ length }, (_, i) => notation({
+        row: last.row + (i - before) * dr,
+        col: last.col + (i - before) * dc,
+      }));
+      console.log(`Move ${count} at ${notation(last)}: ${length} (${direction}): ${squares.join(' ')}`);
+    } else if (run && run.count >= 5) {
       const color = last.stone === 1 ? 'black' : 'white';
       console.log(`${color} wins: ${run.count} in a row (${run.direction}), move ${count} at ${notation(last)}`);
     } else {

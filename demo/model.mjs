@@ -19,14 +19,18 @@ export function winningRun(board, row, col) {
   ];
   let longest = null;
   for (const { name, dr, dc } of directions) {
-    let count = 1;
+    let count = 1, before = 0;
     for (const sign of [-1, 1]) {
       let r = row + dr * sign, c = col + dc * sign;
       while (r >= 0 && r < SIZE && c >= 0 && c < SIZE && board[r][c] === stone) {
         count++; r += dr * sign; c += dc * sign;
       }
+      // Offset of the last stone from the start of this line.
+      if (sign === -1) before = count - 1;
     }
-    if (!longest || count > longest.count) longest = { count, direction: name };
+    if (!longest || count > longest.count) {
+      longest = { count, direction: name, dr, dc, before };
+    }
   }
   return longest;
 }
