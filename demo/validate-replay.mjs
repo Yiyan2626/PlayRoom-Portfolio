@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { formatBoard } from './board-text.mjs';
 import { notation } from './replay-export.mjs';
-import { replayBoard, winningRun } from './model.mjs';
+import { SIZE, hasWon, replayBoard, winningRun } from './model.mjs';
 
 // The public exporter writes three unquoted fields and one move per line.
 function validate(text) {
@@ -18,12 +18,32 @@ function validate(text) {
   return { board: replayBoard(moves, moves.length), count: moves.length, last: moves.at(-1) };
 }
 
+function nextWins(board, count, last) {
+  if (count === SIZE * SIZE || (last && hasWon(board, last.row, last.col))) {
+    return 'Game over. No next move.';
+  }
+  const stone = count % 2 === 0 ? 1 : 2;
+  const trial = board.map(row => row.slice());
+  const wins = [];
+  for (let row = 0; row < SIZE; row++) {
+    for (let col = 0; col < SIZE; col++) {
+      if (trial[row][col]) continue;
+      trial[row][col] = stone;
+      if (hasWon(trial, row, col)) wins.push(notation({ row, col }));
+      trial[row][col] = 0;
+    }
+  }
+  return `${stone === 1 ? 'black' : 'white'} to move | immediate wins: ${wins.join(' ') || 'none'}`;
+}
+
 try {
   const args = process.argv.slice(2);
-  const mode = ['--board', '--five', '--line'].includes(args[0]) ? args.shift() : null;
-  if (args.length > 1) throw new Error('Usage: node demo/validate-replay.mjs [--board | --five | --line] [file.csv]');
+  const modes = ['--board', '--five', '--line', '--wins'];
+  const mode = modes.includes(args[0]) ? args.shift() : null;
+  if (args.length > 1) throw new Error(`Usage: node demo/validate-replay.mjs [${modes.join(' | ')}] [file.csv]`);
   const { count, board, last } = validate(readFileSync(args[0] ?? 0, 'utf8'));
   console.log(`Valid replay (${count} moves)`);
+  if (mode === '--wins') console.log(nextWins(board, count, last));
   if (mode === '--five' || mode === '--line') {
     const run = last && winningRun(board, last.row, last.col);
     if (mode === '--line' && !run) {

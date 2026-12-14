@@ -468,6 +468,31 @@ test('five report identifies the decisive move only after validating the whole C
   assert.equal(longWin.stdout.trimEnd().split(/\r?\n/).at(-1), 'black wins: 6 in a row (horizontal), move 11 at C1');
 });
 
+test('immediate wins respect turn, blockers, gaps and the end of play', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const run = input => spawnSync(process.execPath, [cli, '--wins'], { input, encoding: 'utf8' });
+  const sample = new DemoStore().history.find(game => game.sample).moves;
+  const eight = replayCsv(sample.slice(0, 8));
+  const bridge = readFileSync(new URL('../examples/bridge.csv', import.meta.url), 'utf8');
+  for (const [csv, expected] of [
+    [replayCsv([]), 'black to move | immediate wins: none'],
+    [replayCsv(sample.slice(0, 7)), 'white to move | immediate wins: none'],
+    [eight, 'black to move | immediate wins: C8 H8'],
+    [eight.replace('8,white,G9', '8,white,C8'), 'black to move | immediate wins: H8'],
+    [eight + '9,black,A1\n', 'white to move | immediate wins: C9 H9'],
+    [bridge.split('11,black,C1')[0], 'black to move | immediate wins: C1'],
+    [replayCsv(sample), 'Game over. No next move.'],
+  ]) {
+    const result = run(csv);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.trimEnd().split(/\r?\n/).at(-1), expected);
+  }
+  const invalid = run(eight + '9,black,D8\n');
+  assert.equal(invalid.status, 1);
+  assert.equal(invalid.stdout, '');
+  assert.match(invalid.stderr, /D8/);
+});
+
 test('line report lists only connected stones through the last move, in board order', () => {
   const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
   const run = input => spawnSync(process.execPath, [cli, '--line'], { input, encoding: 'utf8' });
