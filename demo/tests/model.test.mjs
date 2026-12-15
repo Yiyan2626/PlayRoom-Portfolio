@@ -493,6 +493,33 @@ test('immediate wins respect turn, blockers, gaps and the end of play', () => {
   assert.match(invalid.stderr, /D8/);
 });
 
+test('defense separates a forced block, two threats and a win on the shared square', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const run = input => spawnSync(process.execPath, [cli, '--defense'], { input, encoding: 'utf8' });
+  const sample = new DemoStore().history.find(game => game.sample).moves;
+  const seven = replayCsv(sample.slice(0, 7));
+  // 黑棋在第一行、白棋在 E 列都只差 E1。白棋抢占这里就能直接取胜。
+  const shared = ['A1', 'E2', 'B1', 'E3', 'C1', 'E4', 'D1', 'E5', 'E6']
+    .map((square, i) => `${i + 1},${i % 2 ? 'white' : 'black'},${square}\n`).join('');
+  for (const [input, expected] of [
+    [replayCsv([]), 'black to move | immediate wins: none | opponent wins: none | blocking move: none'],
+    [seven, 'white to move | immediate wins: none | opponent wins: C8 H8 | blocking move: none'],
+    [seven.replace('2,white,D9', '2,white,C8'),
+      'white to move | immediate wins: none | opponent wins: H8 | blocking move: H8'],
+    [replayCsv(sample.slice(0, 8)), 'black to move | immediate wins: C8 H8 | opponent wins: C9 H9 | blocking move: none'],
+    [replayCsv([]) + shared, 'white to move | immediate wins: E1 | opponent wins: E1 | blocking move: none'],
+    [replayCsv(sample), 'Game over. No next move.'],
+  ]) {
+    const result = run(input);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.trimEnd().split(/\r?\n/).at(-1), expected);
+  }
+  const invalid = run(seven + '8,white,G8\n');
+  assert.equal(invalid.status, 1);
+  assert.equal(invalid.stdout, '');
+  assert.match(invalid.stderr, /G8/);
+});
+
 test('line report lists only connected stones through the last move, in board order', () => {
   const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
   const run = input => spawnSync(process.execPath, [cli, '--line'], { input, encoding: 'utf8' });

@@ -18,11 +18,7 @@ function validate(text) {
   return { board: replayBoard(moves, moves.length), count: moves.length, last: moves.at(-1) };
 }
 
-function nextWins(board, count, last) {
-  if (count === SIZE * SIZE || (last && hasWon(board, last.row, last.col))) {
-    return 'Game over. No next move.';
-  }
-  const stone = count % 2 === 0 ? 1 : 2;
+function winningSquares(board, stone) {
   const trial = board.map(row => row.slice());
   const wins = [];
   for (let row = 0; row < SIZE; row++) {
@@ -33,17 +29,32 @@ function nextWins(board, count, last) {
       trial[row][col] = 0;
     }
   }
-  return `${stone === 1 ? 'black' : 'white'} to move | immediate wins: ${wins.join(' ') || 'none'}`;
+  return wins;
+}
+
+function nextMoveReport(board, count, last, mode) {
+  if (count === SIZE * SIZE || (last && hasWon(board, last.row, last.col))) {
+    return 'Game over. No next move.';
+  }
+  const stone = count % 2 === 0 ? 1 : 2;
+  const wins = winningSquares(board, stone);
+  const own = `${stone === 1 ? 'black' : 'white'} to move | immediate wins: ${wins.join(' ') || 'none'}`;
+  if (mode === '--wins') return own;
+
+  const threats = winningSquares(board, stone === 1 ? 2 : 1);
+  // 一颗棋只能占住一个空点。该点若能直接取胜，按 Java 复盘规则只列为胜点。
+  const block = threats.length === 1 && !wins.includes(threats[0]) ? threats[0] : 'none';
+  return `${own} | opponent wins: ${threats.join(' ') || 'none'} | blocking move: ${block}`;
 }
 
 try {
   const args = process.argv.slice(2);
-  const modes = ['--board', '--five', '--line', '--wins'];
+  const modes = ['--board', '--five', '--line', '--wins', '--defense'];
   const mode = modes.includes(args[0]) ? args.shift() : null;
   if (args.length > 1) throw new Error(`Usage: node demo/validate-replay.mjs [${modes.join(' | ')}] [file.csv]`);
   const { count, board, last } = validate(readFileSync(args[0] ?? 0, 'utf8'));
   console.log(`Valid replay (${count} moves)`);
-  if (mode === '--wins') console.log(nextWins(board, count, last));
+  if (mode === '--wins' || mode === '--defense') console.log(nextMoveReport(board, count, last, mode));
   if (mode === '--five' || mode === '--line') {
     const run = last && winningRun(board, last.row, last.col);
     if (mode === '--line' && !run) {

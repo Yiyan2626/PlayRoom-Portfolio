@@ -52,6 +52,8 @@ python demo/serve.py
 
 要找出轮到的一方下一手下在哪里能赢，运行 `node demo/replay-sample.mjs --csv 8 | node demo/validate-replay.mjs --wins`。示例中黑棋可下 `C8` 或 `H8`。没有一步获胜点时显示 `none`，棋局结束后不再列出落点。
 
+想看对手下一手能在哪里取胜，运行 `node demo/replay-sample.mjs --csv 7 | node demo/validate-replay.mjs --defense`。黑棋在 C8 和 H8 都能连五，白棋一手堵不完。输出分别列出己方胜点、对手胜点和能一次消除全部威胁的防守点。能直接取胜的走法只计入己方胜点。
+
 想知道示例棋盘上某颗子是哪一手下的，运行 `node demo/replay-sample.mjs --at H8`，会得到 `H8: move 9, black`。查询空交点 `O15` 会得到 `O15: empty`。列为 A–O，行号为 1–15；列名不区分大小写。
 
 也可以只查询前几手：`node demo/replay-sample.mjs --at H8 8` 输出 `H8: empty`；把最后的 `8` 换成 `9`，输出 `H8: move 9, black`。手数 `0` 表示尚未落子，省略手数则查询终局。
@@ -71,6 +73,6 @@ node --test demo/tests/model.test.mjs
 
 ## 开发记录怎么读
 
-[项目博客](docs/blog/README.md)：每个学习日用一个具体问题记录项目里的技术取舍。最新文章是[《黑棋下一手能赢，为什么有两个落点？》](blog/2026-12-14-immediate-wins.md)。
+[项目博客](docs/blog/README.md)用具体问题记录项目里的技术取舍。最新文章是[《对手已经四连，堵住一头还来得及吗？》](blog/2026-12-15-blocking-move.md)。
 
 公开仓库于 2026-11-18 从经筛选的项目代码建立。[开发时间线](docs/development-log.md)记录原工程中已核对的真实日期与成果；早期日期是历史整理，不是补造的公开提交。之后本仓库的真实变化可以直接在 `main` 的提交记录查看。
