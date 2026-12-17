@@ -520,6 +520,44 @@ test('defense separates a forced block, two threats and a win on the shared squa
   assert.match(invalid.stderr, /G8/);
 });
 
+test('trial moves distinguish a win from leaving the opponent one or two winning replies', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const sample = new DemoStore().history.find(game => game.sample).moves;
+  const seven = replayCsv(sample.slice(0, 7));
+  const eight = replayCsv(sample.slice(0, 8));
+  for (const [input, square, expected] of [
+    [seven, 'c8', 'white at C8 | opponent winning replies: H8'],
+    [seven, 'H8', 'white at H8 | opponent winning replies: C8'],
+    [seven, 'G9', 'white at G9 | opponent winning replies: C8 H8'],
+    [seven.replace('2,white,D9', '2,white,C8'), 'H8', 'white at H8 | opponent winning replies: none'],
+    [eight, 'C8', 'black at C8 | wins now'],
+    [eight, 'C9', 'black at C9 | opponent winning replies: H9'],
+  ]) {
+    const result = spawnSync(process.execPath, [cli, '--try', square], { input, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.trimEnd().split(/\r?\n/).at(-1), 'Trial: ' + expected);
+  }
+});
+
+test('trial moves reject malformed, occupied and post-game moves without printing a prediction', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const sample = new DemoStore().history.find(game => game.sample).moves;
+  const seven = replayCsv(sample.slice(0, 7));
+  for (const [input, args, error] of [
+    [seven, [], /Usage/],
+    [seven, ['P9'], /Usage/],
+    [seven, ['A16'], /Usage/],
+    [seven, ['D8'], /D8 is occupied/],
+    [seven + '8,white,D8\n', ['O15'], /D8/],
+    [replayCsv(sample), ['O15'], /Game over/],
+  ]) {
+    const result = spawnSync(process.execPath, [cli, '--try', ...args], { input, encoding: 'utf8' });
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, error);
+  }
+});
+
 test('line report lists only connected stones through the last move, in board order', () => {
   const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
   const run = input => spawnSync(process.execPath, [cli, '--line'], { input, encoding: 'utf8' });

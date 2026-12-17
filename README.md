@@ -52,6 +52,8 @@ python demo/serve.py
 
 要找出轮到的一方下一手下在哪里能赢，运行 `node demo/replay-sample.mjs --csv 8 | node demo/validate-replay.mjs --wins`。示例中黑棋可下 `C8` 或 `H8`。没有一步获胜点时显示 `none`，棋局结束后不再列出落点。
 
+要在棋盘副本上试下一手，运行 `node demo/validate-replay.mjs --try E1 demo/examples/shared-e1.csv`。白棋走 E1 直接获胜，改试 H8 则会给黑棋留下 E1。坐标范围是 A1 到 O15，试走不会写回原棋谱。
+
 试试[双方都能在 E1 连五的棋谱](demo/examples/shared-e1.csv)。运行 `node demo/validate-replay.mjs --defense demo/examples/shared-e1.csv`，观察为什么 E1 同时出现在双方胜点里，防守栏却显示 `none`。
 
 想看对手下一手能在哪里取胜，运行 `node demo/replay-sample.mjs --csv 7 | node demo/validate-replay.mjs --defense`。黑棋在 C8 和 H8 都能连五，白棋一手堵不完。输出分别列出己方胜点、对手胜点和能一次消除全部威胁的防守点。能直接取胜的走法只计入己方胜点。
@@ -75,6 +77,6 @@ node --test demo/tests/model.test.mjs
 
 ## 开发记录怎么读
 
-[项目博客](docs/blog/README.md)用具体问题记录项目里的技术取舍。最新文章是[《黑白都能在 E1 赢，为什么防守栏却是空的？》](blog/2026-12-16-shared-e1.md)。
+[项目博客](docs/blog/README.md)用具体问题记录项目里的技术取舍。最新文章是[《黑棋走 C8 还是 C9？在同一盘棋上试三次》](blog/2026-12-17-try-a-move.md)。
 
 公开仓库于 2026-11-18 从经筛选的项目代码建立。[开发时间线](docs/development-log.md)记录原工程中已核对的真实日期与成果；早期日期是历史整理，不是补造的公开提交。之后本仓库的真实变化可以直接在 `main` 的提交记录查看。

@@ -32,16 +32,32 @@ function winningSquares(board, stone) {
   return wins;
 }
 
-function nextMoveReport(board, count, last, mode) {
+function nextMoveReport(board, count, last, mode, square) {
   if (count === SIZE * SIZE || (last && hasWon(board, last.row, last.col))) {
+    if (mode === '--try') throw new Error('Game over. No next move.');
     return 'Game over. No next move.';
   }
   const stone = count % 2 === 0 ? 1 : 2;
+  const color = stone === 1 ? 'black' : 'white';
+  const opponent = stone === 1 ? 2 : 1;
+  if (mode === '--try') {
+    const row = Number(square.slice(1)) - 1;
+    const col = square.charCodeAt(0) - 65;
+    if (board[row][col]) throw new Error(`${square} is occupied.`);
+    // 只在副本上试走。连五或最后一个空位填满后，对方没有下一手。
+    const trial = board.map(line => line.slice());
+    trial[row][col] = stone;
+    const move = `Trial: ${color} at ${square}`;
+    if (hasWon(trial, row, col)) return `${move} | wins now`;
+    if (count + 1 === SIZE * SIZE) return `${move} | draw`;
+    const replies = winningSquares(trial, opponent);
+    return `${move} | opponent winning replies: ${replies.join(' ') || 'none'}`;
+  }
   const wins = winningSquares(board, stone);
-  const own = `${stone === 1 ? 'black' : 'white'} to move | immediate wins: ${wins.join(' ') || 'none'}`;
+  const own = `${color} to move | immediate wins: ${wins.join(' ') || 'none'}`;
   if (mode === '--wins') return own;
 
-  const threats = winningSquares(board, stone === 1 ? 2 : 1);
+  const threats = winningSquares(board, opponent);
   // 一颗棋只能占住一个空点。该点若能直接取胜，按 Java 复盘规则只列为胜点。
   const block = threats.length === 1 && !wins.includes(threats[0]) ? threats[0] : 'none';
   return `${own} | opponent wins: ${threats.join(' ') || 'none'} | blocking move: ${block}`;
@@ -49,12 +65,17 @@ function nextMoveReport(board, count, last, mode) {
 
 try {
   const args = process.argv.slice(2);
-  const modes = ['--board', '--five', '--line', '--wins', '--defense'];
+  const modes = ['--board', '--five', '--line', '--wins', '--defense', '--try'];
   const mode = modes.includes(args[0]) ? args.shift() : null;
-  if (args.length > 1) throw new Error(`Usage: node demo/validate-replay.mjs [${modes.join(' | ')}] [file.csv]`);
+  const square = mode === '--try' ? args.shift()?.toUpperCase() : null;
+  if (args.length > 1 || (mode === '--try' && !/^[A-O](?:[1-9]|1[0-5])$/.test(square))) {
+    throw new Error(`Usage: node demo/validate-replay.mjs [${modes.join(' | ')} A1..O15] [file.csv]`);
+  }
   const { count, board, last } = validate(readFileSync(args[0] ?? 0, 'utf8'));
+  const report = ['--wins', '--defense', '--try'].includes(mode)
+    ? nextMoveReport(board, count, last, mode, square) : null;
   console.log(`Valid replay (${count} moves)`);
-  if (mode === '--wins' || mode === '--defense') console.log(nextMoveReport(board, count, last, mode));
+  if (report) console.log(report);
   if (mode === '--five' || mode === '--line') {
     const run = last && winningRun(board, last.row, last.col);
     if (mode === '--line' && !run) {
