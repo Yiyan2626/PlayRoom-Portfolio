@@ -52,6 +52,8 @@ python demo/serve.py
 
 要找出轮到的一方下一手下在哪里能赢，运行 `node demo/replay-sample.mjs --csv 8 | node demo/validate-replay.mjs --wins`。示例中黑棋可下 `C8` 或 `H8`。没有一步获胜点时显示 `none`，棋局结束后不再列出落点。
 
+要比较最后一格成五和满盘和棋，运行 `node demo/examples/last-empty.mjs win | node demo/validate-replay.mjs --try H8`，再把 `win` 换成 `draw`。两份棋谱都只剩 H8 可下，只有第一份能让黑棋连五。
+
 要在棋盘副本上试下一手，运行 `node demo/validate-replay.mjs --try E1 demo/examples/shared-e1.csv`。白棋走 E1 直接获胜，改试 H8 则会给黑棋留下 E1。坐标范围是 A1 到 O15，试走不会写回原棋谱。
 
 试试[双方都能在 E1 连五的棋谱](demo/examples/shared-e1.csv)。运行 `node demo/validate-replay.mjs --defense demo/examples/shared-e1.csv`，观察为什么 E1 同时出现在双方胜点里，防守栏却显示 `none`。
@@ -77,6 +79,6 @@ node --test demo/tests/model.test.mjs
 
 ## 开发记录怎么读
 
-[项目博客](docs/blog/README.md)用具体问题记录项目里的技术取舍。最新文章是[《黑棋走 C8 还是 C9？在同一盘棋上试三次》](blog/2026-12-17-try-a-move.md)。
+[项目博客](docs/blog/README.md)用具体问题记录项目里的技术取舍。最新文章是[《第 225 手填满棋盘，为什么还能赢？》](blog/2026-12-18-last-empty.md)。
 
 公开仓库于 2026-11-18 从经筛选的项目代码建立。[开发时间线](docs/development-log.md)记录原工程中已核对的真实日期与成果；早期日期是历史整理，不是补造的公开提交。之后本仓库的真实变化可以直接在 `main` 的提交记录查看。

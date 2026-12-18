@@ -539,6 +539,31 @@ test('trial moves distinguish a win from leaving the opponent one or two winning
   }
 });
 
+test('the same last empty square can draw or win, with victory taking precedence', () => {
+  const generator = fileURLToPath(new URL('../examples/last-empty.mjs', import.meta.url));
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  for (const [scenario, outcome, report] of [
+    ['draw', 'draw', 'No five in the recorded moves.'],
+    ['win', 'wins now', 'black wins: 5 in a row (horizontal), move 225 at H8'],
+  ]) {
+    const csv = spawnSync(process.execPath, [generator, scenario], { encoding: 'utf8' });
+    assert.equal(csv.status, 0, csv.stderr);
+    const trial = spawnSync(process.execPath, [cli, '--try', 'H8'], { input: csv.stdout, encoding: 'utf8' });
+    assert.equal(trial.status, 0, trial.stderr);
+    assert.deepEqual(trial.stdout.trimEnd().split(/\r?\n/), [
+      'Valid replay (224 moves)', 'Trial: black at H8 | ' + outcome,
+    ]);
+    // 再用真实第 225 手验证预测，防止把最后一格成五误报为平局。
+    const input = csv.stdout + '225,black,H8\n';
+    const final = spawnSync(process.execPath, [cli, '--five'], { input, encoding: 'utf8' });
+    assert.equal(final.status, 0, final.stderr);
+    assert.equal(final.stdout.trimEnd().split(/\r?\n/).at(-1), report);
+    const extra = spawnSync(process.execPath, [cli, '--try', 'A1'], { input, encoding: 'utf8' });
+    assert.equal(extra.status, 1);
+    assert.match(extra.stderr, /Game over/);
+  }
+});
+
 test('trial moves reject malformed, occupied and post-game moves without printing a prediction', () => {
   const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
   const sample = new DemoStore().history.find(game => game.sample).moves;
