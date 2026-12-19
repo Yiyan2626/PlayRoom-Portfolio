@@ -65,7 +65,7 @@ function nextMoveReport(board, count, last, mode, square) {
 
 try {
   const args = process.argv.slice(2);
-  const modes = ['--board', '--five', '--line', '--wins', '--defense', '--try'];
+  const modes = ['--board', '--five', '--status', '--line', '--wins', '--defense', '--try'];
   const mode = modes.includes(args[0]) ? args.shift() : null;
   const square = mode === '--try' ? args.shift()?.toUpperCase() : null;
   if (args.length > 1 || (mode === '--try' && !/^[A-O](?:[1-9]|1[0-5])$/.test(square))) {
@@ -76,7 +76,7 @@ try {
     ? nextMoveReport(board, count, last, mode, square) : null;
   console.log(`Valid replay (${count} moves)`);
   if (report) console.log(report);
-  if (mode === '--five' || mode === '--line') {
+  if (mode === '--five' || mode === '--line' || mode === '--status') {
     const run = last && winningRun(board, last.row, last.col);
     if (mode === '--line' && !run) {
       console.log('No moves recorded.');
@@ -90,6 +90,11 @@ try {
     } else if (run && run.count >= 5) {
       const color = last.stone === 1 ? 'black' : 'white';
       console.log(`${color} wins: ${run.count} in a row (${run.direction}), move ${count} at ${notation(last)}`);
+    } else if (mode === '--status') {
+      // 棋谱已逐手校验。最后一手未成五，才能按剩余空位判断是否和棋。
+      const empty = SIZE * SIZE - count;
+      console.log(empty === 0 ? 'Draw: board full.' :
+        `Ongoing: ${count % 2 === 0 ? 'black' : 'white'} to move | empty squares: ${empty}`);
     } else {
       console.log('No five in the recorded moves.');
     }

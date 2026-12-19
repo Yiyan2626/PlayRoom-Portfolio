@@ -468,6 +468,26 @@ test('five report identifies the decisive move only after validating the whole C
   assert.equal(longWin.stdout.trimEnd().split(/\r?\n/).at(-1), 'black wins: 6 in a row (horizontal), move 11 at C1');
 });
 
+test('status reports whose turn it is or the winner only after validating the whole replay', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const run = input => spawnSync(process.execPath, [cli, '--status'], { input, encoding: 'utf8' });
+  const sample = new DemoStore().history.find(game => game.sample).moves;
+  const whiteWin = replayCsv(sample).replace('9,black,H8', '9,black,A1') + '10,white,H9\n';
+  for (const [csv, expected] of [
+    [replayCsv([]), 'Ongoing: black to move | empty squares: 225'],
+    [replayCsv(sample.slice(0, 1)), 'Ongoing: white to move | empty squares: 224'],
+    [replayCsv(sample.slice(0, 8)), 'Ongoing: black to move | empty squares: 217'],
+    [whiteWin, 'white wins: 5 in a row (horizontal), move 10 at H9'],
+  ]) {
+    const result = run(csv);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.trimEnd().split(/\r?\n/).at(-1), expected);
+  }
+  const invalid = run(whiteWin + '11,black,B2\n');
+  assert.equal(invalid.status, 1);
+  assert.equal(invalid.stdout, '');
+});
+
 test('immediate wins respect turn, blockers, gaps and the end of play', () => {
   const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
   const run = input => spawnSync(process.execPath, [cli, '--wins'], { input, encoding: 'utf8' });
@@ -548,6 +568,9 @@ test('the same last empty square can draw or win, with victory taking precedence
   ]) {
     const csv = spawnSync(process.execPath, [generator, scenario], { encoding: 'utf8' });
     assert.equal(csv.status, 0, csv.stderr);
+    const before = spawnSync(process.execPath, [cli, '--status'], { input: csv.stdout, encoding: 'utf8' });
+    assert.equal(before.status, 0, before.stderr);
+    assert.equal(before.stdout.trimEnd().split(/\r?\n/).at(-1), 'Ongoing: black to move | empty squares: 1');
     const trial = spawnSync(process.execPath, [cli, '--try', 'H8'], { input: csv.stdout, encoding: 'utf8' });
     assert.equal(trial.status, 0, trial.stderr);
     assert.deepEqual(trial.stdout.trimEnd().split(/\r?\n/), [
@@ -555,6 +578,9 @@ test('the same last empty square can draw or win, with victory taking precedence
     ]);
     // 再用真实第 225 手验证预测，防止把最后一格成五误报为平局。
     const input = csv.stdout + '225,black,H8\n';
+    const after = spawnSync(process.execPath, [cli, '--status'], { input, encoding: 'utf8' });
+    assert.equal(after.status, 0, after.stderr);
+    assert.equal(after.stdout.trimEnd().split(/\r?\n/).at(-1), scenario === 'draw' ? 'Draw: board full.' : report);
     const final = spawnSync(process.execPath, [cli, '--five'], { input, encoding: 'utf8' });
     assert.equal(final.status, 0, final.stderr);
     assert.equal(final.stdout.trimEnd().split(/\r?\n/).at(-1), report);
