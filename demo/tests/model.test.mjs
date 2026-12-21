@@ -468,6 +468,60 @@ test('five report identifies the decisive move only after validating the whole C
   assert.equal(longWin.stdout.trimEnd().split(/\r?\n/).at(-1), 'black wins: 6 in a row (horizontal), move 11 at C1');
 });
 
+test('step replays only the requested moves for status, lines and trial moves', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const file = fileURLToPath(new URL('../examples/bridge.csv', import.meta.url));
+  for (const [step, flags, expected] of [
+    [0, [], 'Ongoing: black to move | empty squares: 225'],
+    [0, ['--line'], 'No moves recorded.'],
+    [9, ['--status'], 'Ongoing: white to move | empty squares: 216'],
+    [9, ['--line'], 'Move 9 at F1: 3 (horizontal): D1 E1 F1'],
+    [10, ['--wins'], 'black to move | immediate wins: C1'],
+    [10, ['--try', 'C1'], 'Trial: black at C1 | wins now'],
+    [11, [], 'black wins: 6 in a row (horizontal), move 11 at C1'],
+  ]) {
+    const args = [cli, '--step', String(step), ...flags, file];
+    const result = spawnSync(process.execPath, args, { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.stdout.trimEnd().split(/\r?\n/), [
+      'Valid replay (11 moves)', `Position after ${step} of 11 moves`, expected,
+    ]);
+  }
+});
+
+test('a different legal continuation changes the result without changing earlier advice', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const original = readFileSync(new URL('../examples/bridge.csv', import.meta.url), 'utf8');
+  const alternative = original.replace('11,black,C1', '11,black,G1');
+  const report = (input, ...args) => {
+    const result = spawnSync(process.execPath, [cli, ...args], { input, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
+  };
+  assert.match(report(original, '--status'), /black wins/);
+  assert.match(report(alternative, '--status'), /white to move/);
+  for (const mode of ['--board', '--wins']) {
+    assert.equal(report(original, '--step', '10', mode), report(alternative, '--step', '10', mode));
+  }
+});
+
+test('step rejects invalid indices and checks later moves before printing a historical board', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const csv = 'move,stone,position\n1,black,A1\n2,white,O15\n';
+  for (const [args, input, error] of [
+    [[], csv, /--step/],
+    [['-1'], csv, /--step/],
+    [['1.5'], csv, /--step/],
+    [['3'], csv, /0\.\.2/],
+    [['1', '--board'], csv + '3,black,A1\n', /第 3 手重复落在 A1/],
+  ]) {
+    const result = spawnSync(process.execPath, [cli, '--step', ...args], { input, encoding: 'utf8' });
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, error);
+  }
+});
+
 test('status reports whose turn it is or the winner only after validating the whole replay', () => {
   const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
   const run = input => spawnSync(process.execPath, [cli, '--status'], { input, encoding: 'utf8' });
