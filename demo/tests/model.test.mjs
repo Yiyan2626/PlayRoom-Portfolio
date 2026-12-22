@@ -468,6 +468,39 @@ test('five report identifies the decisive move only after validating the whole C
   assert.equal(longWin.stdout.trimEnd().split(/\r?\n/).at(-1), 'black wins: 6 in a row (horizontal), move 11 at C1');
 });
 
+test('CSV lookup distinguishes identical boards with different move order and respects the selected step', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const original = 'move,stone,position\n1,black,A1\n2,white,O15\n3,black,B1\n';
+  const swapped = 'move,stone,position\n1,black,B1\n2,white,O15\n3,black,A1\n';
+  const report = (input, ...args) => {
+    const result = spawnSync(process.execPath, [cli, ...args], { input, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trimEnd().split(/\r?\n/);
+  };
+  assert.deepEqual(report(original, '--board'), report(swapped, '--board'));
+  assert.equal(report(original, '--at', 'a1').at(-1), 'A1: move 1, black');
+  assert.equal(report(swapped, '--at', 'A1').at(-1), 'A1: move 3, black');
+  assert.equal(report(swapped, '--step', '2', '--at', 'A1').at(-1), 'A1: empty');
+  assert.equal(report(swapped, '--step', '2', '--at', 'o15').at(-1), 'O15: move 2, white');
+  assert.equal(report(original, '--step', '0', '--at', 'A1').at(-1), 'A1: empty');
+});
+
+test('CSV lookup rejects invalid coordinates and corrupt later moves before returning a result', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const csv = 'move,stone,position\n1,black,A1\n';
+  for (const [args, input, error] of [
+    [[], csv, /--at A1\.\.O15/],
+    [['P1'], csv, /Usage/],
+    [['A01'], csv, /Usage/],
+    [['A1'], csv + '2,white,A1\n', /第 2 手重复落在 A1/],
+  ]) {
+    const result = spawnSync(process.execPath, [cli, '--step', '1', '--at', ...args], { input, encoding: 'utf8' });
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, error);
+  }
+});
+
 test('step replays only the requested moves for status, lines and trial moves', () => {
   const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
   const file = fileURLToPath(new URL('../examples/bridge.csv', import.meta.url));

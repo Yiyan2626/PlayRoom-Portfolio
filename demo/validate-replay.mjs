@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { formatBoard } from './board-text.mjs';
-import { notation } from './replay-export.mjs';
+import { describeSquare, notation } from './replay-export.mjs';
 import { SIZE, hasWon, replayBoard, winningRun } from './model.mjs';
 
 // The public exporter writes three unquoted fields and one move per line.
@@ -21,7 +21,7 @@ function validate(text, step) {
   const count = step ?? total;
   if (count > total) throw new Error(`Step must be in 0..${total}.`);
   const board = count === total ? finalBoard : replayBoard(moves, count);
-  return { board, count, total, last: moves[count - 1] };
+  return { board, count, total, moves, last: moves[count - 1] };
 }
 
 function winningSquares(board, stone) {
@@ -78,17 +78,19 @@ try {
     if (!/^(0|[1-9]\d*)$/.test(value)) throw new Error('Expected --step followed by a non-negative integer.');
     step = Number(value);
   }
-  const modes = ['--board', '--five', '--status', '--line', '--wins', '--defense', '--try'];
-  const mode = modes.includes(args[0]) ? args.shift() : (step === undefined ? null : '--status');
-  const square = mode === '--try' ? args.shift()?.toUpperCase() : null;
-  if (args.length > 1 || args[0] === '--step' || (mode === '--try' && !/^[A-O](?:[1-9]|1[0-5])$/.test(square))) {
-    throw new Error(`Usage: node demo/validate-replay.mjs [--step N] [${modes.join(' | ')} A1..O15] [file.csv]`);
+  const modes = ['--board', '--five', '--status', '--line', '--wins', '--defense'];
+  const squareMode = args[0] === '--try' || args[0] === '--at';
+  const mode = squareMode || modes.includes(args[0]) ? args.shift() : (step === undefined ? null : '--status');
+  const square = squareMode ? args.shift()?.toUpperCase() : null;
+  if (args.length > 1 || args[0] === '--step' || (squareMode && !/^[A-O](?:[1-9]|1[0-5])$/.test(square))) {
+    throw new Error(`Usage: node demo/validate-replay.mjs [--step N] [${modes.join(' | ')} | --try A1..O15 | --at A1..O15] [file.csv]`);
   }
-  const { count, total, board, last } = validate(readFileSync(args[0] ?? 0, 'utf8'), step);
+  const { count, total, board, moves, last } = validate(readFileSync(args[0] ?? 0, 'utf8'), step);
   const report = ['--wins', '--defense', '--try'].includes(mode)
     ? nextMoveReport(board, count, last, mode, square) : null;
   console.log(`Valid replay (${total} moves)`);
   if (step !== undefined) console.log(`Position after ${count} of ${total} moves`);
+  if (mode === '--at') console.log(describeSquare(moves, count, square));
   if (report) console.log(report);
   if (mode === '--five' || mode === '--line' || mode === '--status') {
     const run = last && winningRun(board, last.row, last.col);

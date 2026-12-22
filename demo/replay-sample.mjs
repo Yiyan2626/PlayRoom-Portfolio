@@ -1,6 +1,6 @@
 import { formatBoard } from './board-text.mjs';
 import { DemoStore, replayBoard } from './model.mjs';
-import { notation, replayCsv } from './replay-export.mjs';
+import { describeSquare, notation, replayCsv } from './replay-export.mjs';
 
 const { moves } = new DemoStore().history.find(game => game.sample);
 const args = process.argv.slice(2);
@@ -24,11 +24,8 @@ if (raw === '--csv' && (args.length === 1 || (args.length === 2 && validStep(arg
   }
 } else if (raw === '--at' && /^[a-o](?:[1-9]|1[0-5])$/i.test(args[1]) &&
     (args.length === 2 || (args.length === 3 && validStep(args[2])))) {
-  const position = args[1].toUpperCase();
   const step = Number(args[2] ?? moves.length);
-  const index = moves.findIndex((move, i) => i < step && notation(move) === position);
-  const result = index === -1 ? 'empty' : `move ${index + 1}, ${moves[index].stone === 1 ? 'black' : 'white'}`;
-  console.log(`${position}: ${result}`);
+  console.log(describeSquare(moves, step, args[1]));
 } else if (args.length > 1 || !validStep(raw)) {
   console.error(`Usage: node demo/replay-sample.mjs [0..${moves.length} | --csv [STEP] | --check MOVE A1..O15 | --at A1..O15 [0..${moves.length}] | --between FROM TO (0..${moves.length})]`);
   process.exitCode = 1;
