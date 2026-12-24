@@ -69,8 +69,33 @@ function nextMoveReport(board, count, last, mode, square) {
   return `${own} | opponent wins: ${threats.join(' ') || 'none'} | blocking move: ${block}`;
 }
 
-try {
-  const args = process.argv.slice(2);
+function compareReplays(args) {
+  if (args.length < 1 || args.length > 2 || args.some(arg => arg.startsWith('--'))) {
+    throw new Error('Usage: node demo/validate-replay.mjs --compare first.csv [second.csv]');
+  }
+  function readMoves(path, label) {
+    try {
+      return validate(readFileSync(path, 'utf8')).moves;
+    } catch (error) {
+      throw new Error(`${label} replay: ${error.message}`);
+    }
+  }
+  // 两份记录都通过完整校验后再比较，不能让前面的差异掩盖后面的非法落子。
+  const first = readMoves(args[0], 'First');
+  const second = readMoves(args[1] ?? 0, 'Second');
+  const describe = move => move ? `${move.stone === 1 ? 'black' : 'white'} ${notation(move)}` : 'end of replay';
+  for (let i = 0; i < Math.max(first.length, second.length); i++) {
+    const a = first[i], b = second[i];
+    if (!a || !b || a.stone !== b.stone || a.row !== b.row || a.col !== b.col) {
+      console.log(`First difference at move ${i + 1}: ${describe(a)} vs ${describe(b)}`);
+      process.exitCode = 2;
+      return;
+    }
+  }
+  console.log(`Same move sequence (${first.length} moves)`);
+}
+
+function reportReplay(args) {
   let step;
   if (args[0] === '--step') {
     args.shift();
@@ -83,7 +108,7 @@ try {
   const mode = squareMode || modes.includes(args[0]) ? args.shift() : (step === undefined ? null : '--status');
   const square = squareMode ? args.shift()?.toUpperCase() : null;
   if (args.length > 1 || args[0] === '--step' || (squareMode && !/^[A-O](?:[1-9]|1[0-5])$/.test(square))) {
-    throw new Error(`Usage: node demo/validate-replay.mjs [--step N] [${modes.join(' | ')} | --try A1..O15 | --at A1..O15] [file.csv]`);
+    throw new Error(`Usage: node demo/validate-replay.mjs [--step N] [${modes.join(' | ')} | --try A1..O15 | --at A1..O15] [file.csv]\n       node demo/validate-replay.mjs --compare first.csv [second.csv]`);
   }
   const { count, total, board, moves, last } = validate(readFileSync(args[0] ?? 0, 'utf8'), step);
   const report = ['--wins', '--defense', '--try'].includes(mode)
@@ -119,6 +144,12 @@ try {
     console.log('X black, O white, . empty');
     console.log(formatBoard(board));
   }
+}
+
+try {
+  const args = process.argv.slice(2);
+  if (args[0] === '--compare') compareReplays(args.slice(1));
+  else reportReplay(args);
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

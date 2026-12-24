@@ -430,6 +430,45 @@ test('validate an exported file by path, including spaces and missing files', t 
   assert.match(run(file, file).stderr, /Usage:/);
 });
 
+test('comparison finds the first changed or missing move and ignores CSV line endings', t => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const dir = mkdtempSync(join(tmpdir(), 'playroom-compare-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const first = join(dir, 'first game.csv');
+  const second = join(dir, 'second game.csv');
+  const common = 'move,stone,position\n1,black,A1\n2,white,B2\n';
+  const full = common + '3,black,C1\n4,white,D2\n5,black,E1\n';
+  writeFileSync(first, full);
+  writeFileSync(second, '\uFEFF' + full.replaceAll('\n', '\r\n'));
+  const compare = (paths, input = '') => spawnSync(process.execPath, [cli, '--compare', ...paths], { input, encoding: 'utf8' });
+  const same = compare([first, second]);
+  assert.equal(same.status, 0, same.stderr);
+  assert.equal(same.stdout.trim(), 'Same move sequence (5 moves)');
+  // 交换黑方的第三、五手，最终棋盘相同，但第三手已经分叉。
+  const swapped = compare([first], common + '3,black,E1\n4,white,D2\n5,black,C1\n');
+  assert.equal(swapped.status, 2);
+  assert.equal(swapped.stdout.trim(), 'First difference at move 3: black C1 vs black E1');
+  writeFileSync(second, common);
+  for (const [paths, expected] of [
+    [[first, second], 'black C1 vs end of replay'],
+    [[second, first], 'end of replay vs black C1'],
+  ]) {
+    const result = compare(paths);
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout.trim(), 'First difference at move 3: ' + expected);
+  }
+});
+
+test('an illegal move after a divergence invalidates the comparison', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const file = fileURLToPath(new URL('../examples/bridge.csv', import.meta.url));
+  const input = 'move,stone,position\n1,black,O15\n2,white,O15\n';
+  const result = spawnSync(process.execPath, [cli, '--compare', file], { input, encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /Second replay: .*第 2 手重复落在 O15/);
+});
+
 test('turn errors identify the move, square and both colors', () => {
   const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
   for (const [rows, detail] of [
