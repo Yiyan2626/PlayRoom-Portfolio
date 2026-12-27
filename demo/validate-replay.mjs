@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { formatBoard } from './board-text.mjs';
-import { describeSquare, notation } from './replay-export.mjs';
+import { describeSquare, notation, replayCsv } from './replay-export.mjs';
 import { SIZE, hasWon, replayBoard, winningRun } from './model.mjs';
 
 // The public exporter writes three unquoted fields and one move per line.
@@ -103,7 +103,7 @@ function reportReplay(args) {
     if (!/^(0|[1-9]\d*)$/.test(value)) throw new Error('Expected --step followed by a non-negative integer.');
     step = Number(value);
   }
-  const modes = ['--board', '--five', '--status', '--line', '--wins', '--defense'];
+  const modes = ['--board', '--five', '--status', '--line', '--wins', '--defense', '--csv'];
   const squareMode = args[0] === '--try' || args[0] === '--at';
   const mode = squareMode || modes.includes(args[0]) ? args.shift() : (step === undefined ? null : '--status');
   const square = squareMode ? args.shift()?.toUpperCase() : null;
@@ -111,6 +111,11 @@ function reportReplay(args) {
     throw new Error(`Usage: node demo/validate-replay.mjs [--step N] [${modes.join(' | ')} | --try A1..O15 | --at A1..O15] [file.csv]\n       node demo/validate-replay.mjs --compare first.csv [second.csv]`);
   }
   const { count, total, board, moves, last } = validate(readFileSync(args[0] ?? 0, 'utf8'), step);
+  if (mode === '--csv') {
+    // 只输出指定手数以内的棋谱，让下一条命令可以直接读取。
+    process.stdout.write(replayCsv(moves.slice(0, count)));
+    return;
+  }
   const report = ['--wins', '--defense', '--try'].includes(mode)
     ? nextMoveReport(board, count, last, mode, square) : null;
   console.log(`Valid replay (${total} moves)`);

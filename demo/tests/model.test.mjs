@@ -430,6 +430,38 @@ test('validate an exported file by path, including spaces and missing files', t 
   assert.match(run(file, file).stderr, /Usage:/);
 });
 
+test('export a playable CSV through the selected move without revealing the next move', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const file = fileURLToPath(new URL('../examples/bridge.csv', import.meta.url));
+  const run = (args, input = '') => spawnSync(process.execPath, [cli, ...args], { input, encoding: 'utf8' });
+  const prefix = run(['--step', '10', '--csv', file]);
+  assert.equal(prefix.status, 0, prefix.stderr);
+  const lines = readFileSync(file, 'utf8').trimEnd().split(/\r?\n/);
+  assert.deepEqual(prefix.stdout.trimEnd().split(/\r?\n/), lines.slice(0, 11));
+  const trial = run(['--try', 'C1'], prefix.stdout);
+  assert.equal(trial.status, 0, trial.stderr);
+  assert.match(trial.stdout, /Trial: black at C1 \| wins now/);
+  const restored = run(['--compare', file], prefix.stdout + '11,black,C1\n');
+  assert.equal(restored.status, 0, restored.stderr);
+  assert.equal(restored.stdout.trim(), 'Same move sequence (11 moves)');
+});
+
+test('CSV export handles empty and complete positions and never emits a prefix of a broken game', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const run = (input, ...args) => spawnSync(process.execPath, [cli, ...args, '--csv'], { input, encoding: 'utf8' });
+  const csv = '\uFEFFmove,stone,position\n1,black,A1\n2,white,O15\n';
+  const empty = run(csv, '--step', '0');
+  assert.equal(empty.status, 0, empty.stderr);
+  assert.equal(empty.stdout, 'move,stone,position\r\n');
+  const full = run(csv);
+  assert.equal(full.status, 0, full.stderr);
+  assert.equal(full.stdout, 'move,stone,position\r\n1,black,A1\r\n2,white,O15\r\n');
+  const invalid = run(csv + '3,black,A1\n', '--step', '1');
+  assert.equal(invalid.status, 1);
+  assert.equal(invalid.stdout, '');
+  assert.match(invalid.stderr, /第 3 手重复落在 A1/);
+});
+
 test('comparison finds the first changed or missing move and ignores CSV line endings', t => {
   const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
   const dir = mkdtempSync(join(tmpdir(), 'playroom-compare-'));
