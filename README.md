@@ -66,6 +66,8 @@ python demo/serve.py
 
 要把导入的棋谱截成一道练习题，运行 `node demo/validate-replay.mjs --step 10 --csv demo/examples/bridge.csv`。标准输出只有表头和前十手，可直接传给其他棋谱命令。手数为 0 时只输出表头，省略 `--step` 则导出全部落子。[保存题目并核对答案](blog/2026-12-27-replay-puzzle.md)。
 
+从第十手开始改走两步，运行 `node demo/validate-replay.mjs --step 10 --play 'G1,C1' demo/examples/bridge.csv`。工具保留前十手，自动补上手数和颜色，输出一份新的 CSV。省略 `--step` 会从输入棋谱末尾接着走。续走中任何一步不合法，都不会输出棋谱。[查看两种落子顺序的结果](blog/2026-12-28-replay-continuation.md)。
+
 比较两份棋谱，运行 `node demo/validate-replay.mjs --compare first.csv second.csv`。工具会报告第一处不同的手数和双方落点；省略第二个文件时从标准输入读取。退出码 `0` 表示落子序列相同，`2` 表示两份合法记录有差异，`1` 表示参数、读取或校验出错。[用示例棋谱试一下](blog/2026-12-24-compare-replays.md)。
 
 查询导入棋谱中的落子手数，运行 `node demo/validate-replay.mjs --at E5 demo/examples/shared-e1.csv`，结果是 `E5: move 8, white`。在 `--at` 前加上 `--step 7`，结果是 `E5: empty`，因为第七手后白棋还没落到这里。
@@ -89,6 +91,6 @@ node --test demo/tests/model.test.mjs
 
 ## 开发记录怎么读
 
-[项目博客](docs/blog/README.md)用具体问题记录项目里的技术取舍。最新文章是[《怎样把一份完整棋谱变成一道不带答案的练习题？》](blog/2026-12-27-replay-puzzle.md)。
+[项目博客](docs/blog/README.md)用具体问题记录项目里的技术取舍。最新文章是[《同样是 G1 和 C1，为什么换个顺序就走不了第二步？》](blog/2026-12-28-replay-continuation.md)。
 
 公开仓库于 2026-11-18 从经筛选的项目代码建立。[开发时间线](docs/development-log.md)记录原工程中已核对的真实日期与成果；早期日期是历史整理，不是补造的公开提交。之后本仓库的真实变化可以直接在 `main` 的提交记录查看。

@@ -446,6 +446,40 @@ test('export a playable CSV through the selected move without revealing the next
   assert.equal(restored.stdout.trim(), 'Same move sequence (11 moves)');
 });
 
+test('play replaces future moves and exports a continuation with alternating colors', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const file = fileURLToPath(new URL('../examples/bridge.csv', import.meta.url));
+  const source = readFileSync(file, 'utf8');
+  const branch = spawnSync(process.execPath, [cli, '--step', '10', '--play', 'g1,C1', file], { encoding: 'utf8' });
+  assert.equal(branch.status, 0, branch.stderr);
+  const firstTen = source.trimEnd().split(/\r?\n/).slice(0, 11);
+  assert.deepEqual(branch.stdout.trimEnd().split(/\r?\n/), [...firstTen, '11,black,G1', '12,white,C1']);
+  assert.equal(readFileSync(file, 'utf8'), source);
+  const check = spawnSync(process.execPath, [cli, '--status'], { input: branch.stdout, encoding: 'utf8' });
+  assert.equal(check.status, 0, check.stderr);
+  assert.match(check.stdout, /black to move .*213/);
+  const append = spawnSync(process.execPath, [cli, '--play', 'O15'], {
+    input: 'move,stone,position\n1,black,A1\n', encoding: 'utf8',
+  });
+  assert.equal(append.status, 0, append.stderr);
+  assert.equal(append.stdout.trimEnd().split(/\r?\n/).at(-1), '2,white,O15');
+});
+
+test('play rejects the whole branch if any move is invalid or follows a win', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const input = readFileSync(new URL('../examples/bridge.csv', import.meta.url), 'utf8');
+  for (const [args, error] of [
+    [[], /--play/], [['G1,'], /--play/], [['G1,P1'], /--play/],
+    [['G1,G1'], /第 12 手重复落在 G1/], [['A1'], /第 1 手已占用/],
+    [['C1,G1'], /第 11 手成五，第 12 手多余/],
+  ]) {
+    const result = spawnSync(process.execPath, [cli, '--step', '10', '--play', ...args], { input, encoding: 'utf8' });
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, error);
+  }
+});
+
 test('CSV export handles empty and complete positions and never emits a prefix of a broken game', () => {
   const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
   const run = (input, ...args) => spawnSync(process.execPath, [cli, ...args, '--csv'], { input, encoding: 'utf8' });

@@ -95,6 +95,20 @@ function compareReplays(args) {
   console.log(`Same move sequence (${first.length} moves)`);
 }
 
+function writeContinuation(moves, count, squares) {
+  // 后续落子从所选局面重新开始，不能把原棋谱的下一手一起带进来。
+  const branch = moves.slice(0, count);
+  for (const square of squares) {
+    branch.push({
+      row: Number(square.slice(1)) - 1,
+      col: square.charCodeAt(0) - 65,
+      stone: branch.length % 2 === 0 ? 1 : 2,
+    });
+  }
+  // replayCsv 在返回文本前重放整条分支，非法续走不会留下半份输出。
+  process.stdout.write(replayCsv(branch));
+}
+
 function reportReplay(args) {
   let step;
   if (args[0] === '--step') {
@@ -104,18 +118,20 @@ function reportReplay(args) {
     step = Number(value);
   }
   const modes = ['--board', '--five', '--status', '--line', '--wins', '--defense', '--csv'];
+  const validSquare = value => /^[A-O](?:[1-9]|1[0-5])$/.test(value);
   const squareMode = args[0] === '--try' || args[0] === '--at';
-  const mode = squareMode || modes.includes(args[0]) ? args.shift() : (step === undefined ? null : '--status');
+  const hasMode = squareMode || args[0] === '--play' || modes.includes(args[0]);
+  const mode = hasMode ? args.shift() : (step === undefined ? null : '--status');
   const square = squareMode ? args.shift()?.toUpperCase() : null;
-  if (args.length > 1 || args[0] === '--step' || (squareMode && !/^[A-O](?:[1-9]|1[0-5])$/.test(square))) {
-    throw new Error(`Usage: node demo/validate-replay.mjs [--step N] [${modes.join(' | ')} | --try A1..O15 | --at A1..O15] [file.csv]\n       node demo/validate-replay.mjs --compare first.csv [second.csv]`);
+  const continuation = mode === '--play' ? (args.shift() ?? '').toUpperCase().split(',') : [];
+  if (continuation.some(value => !validSquare(value))) {
+    throw new Error('Expected --play followed by comma-separated squares, e.g. --play G1,C1');
+  }
+  if (args.length > 1 || args[0] === '--step' || (squareMode && !validSquare(square))) {
+    throw new Error(`Usage: node demo/validate-replay.mjs [--step N] [${modes.join(' | ')} | --play A1,B2,... | --try A1..O15 | --at A1..O15] [file.csv]\n       node demo/validate-replay.mjs --compare first.csv [second.csv]`);
   }
   const { count, total, board, moves, last } = validate(readFileSync(args[0] ?? 0, 'utf8'), step);
-  if (mode === '--csv') {
-    // 只输出指定手数以内的棋谱，让下一条命令可以直接读取。
-    process.stdout.write(replayCsv(moves.slice(0, count)));
-    return;
-  }
+  if (mode === '--csv' || mode === '--play') return writeContinuation(moves, count, continuation);
   const report = ['--wins', '--defense', '--try'].includes(mode)
     ? nextMoveReport(board, count, last, mode, square) : null;
   console.log(`Valid replay (${total} moves)`);
