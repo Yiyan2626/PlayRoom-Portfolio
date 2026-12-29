@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { formatBoard } from './board-text.mjs';
+import { formatBoard, formatNumberedBoard } from './board-text.mjs';
 import { describeSquare, notation, replayCsv } from './replay-export.mjs';
 import { SIZE, hasWon, replayBoard, winningRun } from './model.mjs';
 
@@ -117,7 +117,7 @@ function reportReplay(args) {
     if (!/^(0|[1-9]\d*)$/.test(value)) throw new Error('Expected --step followed by a non-negative integer.');
     step = Number(value);
   }
-  const modes = ['--board', '--five', '--status', '--line', '--wins', '--defense', '--csv'];
+  const modes = ['--board', '--numbers', '--five', '--status', '--line', '--wins', '--defense', '--csv'];
   const validSquare = value => /^[A-O](?:[1-9]|1[0-5])$/.test(value);
   const squareMode = args[0] === '--try' || args[0] === '--at';
   const hasMode = squareMode || args[0] === '--play' || modes.includes(args[0]);
@@ -164,6 +164,9 @@ function reportReplay(args) {
   if (mode === '--board') {
     console.log('X black, O white, . empty');
     console.log(formatBoard(board));
+  } else if (mode === '--numbers') {
+    console.log('X black, O white, number = move, . empty');
+    console.log(formatNumberedBoard(moves, count));
   }
 }
 

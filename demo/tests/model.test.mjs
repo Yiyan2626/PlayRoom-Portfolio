@@ -414,6 +414,44 @@ test('board preview shows the imported coordinates only after the entire replay 
   assert.match(invalid.stderr, /B3/);
 });
 
+test('numbered boards preserve move order and hide moves beyond the selected step', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const file = fileURLToPath(new URL('../examples/bridge.csv', import.meta.url));
+  const render = (...args) => {
+    const result = spawnSync(process.execPath, [cli, ...args, '--numbers', file], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trimEnd().split(/\r?\n/).slice(-15).map(row => row.trim().split(/\s+/).slice(1));
+  };
+  const full = render();
+  assert.deepEqual(full[0].slice(0, 6), ['X1', 'X3', 'X11', 'X5', 'X7', 'X9']);
+  assert.equal(full[2][8], 'O10');
+  const before = render('--step', '10');
+  assert.equal(before[0][2], '.');
+  assert.equal(before[2][8], 'O10');
+  assert.equal(before.flat().filter(cell => cell !== '.').length, 10);
+  assert.deepEqual(render('--step', '0').flat(), Array(225).fill('.'));
+});
+
+test('three-digit move numbers stay under their column, and invalid replays produce no grid', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const generator = fileURLToPath(new URL('../examples/last-empty.mjs', import.meta.url));
+  const csv = spawnSync(process.execPath, [generator, 'draw'], { encoding: 'utf8' });
+  assert.equal(csv.status, 0, csv.stderr);
+  const input = csv.stdout + '225,black,H8\n';
+  const result = spawnSync(process.execPath, [cli, '--numbers'], { input, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  const [columns, ...rows] = result.stdout.trimEnd().split(/\r?\n/).slice(-16);
+  assert.ok(rows.every(row => row.length === columns.length));
+  const end = columns.indexOf('H') + 1;
+  assert.equal(rows[7].slice(end - 4, end), 'X225');
+  const invalid = spawnSync(process.execPath, [cli, '--step', '1', '--numbers'], {
+    input: 'move,stone,position\n1,black,A1\n2,white,A1\n', encoding: 'utf8',
+  });
+  assert.equal(invalid.status, 1);
+  assert.equal(invalid.stdout, '');
+  assert.match(invalid.stderr, /A1/);
+});
+
 test('validate an exported file by path, including spaces and missing files', t => {
   const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
   const dir = mkdtempSync(join(tmpdir(), 'playroom-csv-'));
