@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { formatBoard, formatNumberedBoard } from './board-text.mjs';
+import { boardSvg } from './board-svg.mjs';
 import { describeSquare, notation, replayCsv } from './replay-export.mjs';
 import { SIZE, hasWon, replayBoard, winningRun } from './model.mjs';
 
@@ -117,7 +118,7 @@ function reportReplay(args) {
     if (!/^(0|[1-9]\d*)$/.test(value)) throw new Error('Expected --step followed by a non-negative integer.');
     step = Number(value);
   }
-  const modes = ['--board', '--numbers', '--five', '--status', '--line', '--wins', '--defense', '--csv'];
+  const modes = ['--board', '--numbers', '--svg', '--five', '--status', '--line', '--wins', '--defense', '--csv'];
   const validSquare = value => /^[A-O](?:[1-9]|1[0-5])$/.test(value);
   const squareMode = args[0] === '--try' || args[0] === '--at';
   const hasMode = squareMode || args[0] === '--play' || modes.includes(args[0]);
@@ -131,6 +132,10 @@ function reportReplay(args) {
     throw new Error(`Usage: node demo/validate-replay.mjs [--step N] [${modes.join(' | ')} | --play A1,B2,... | --try A1..O15 | --at A1..O15] [file.csv]\n       node demo/validate-replay.mjs --compare first.csv [second.csv]`);
   }
   const { count, total, board, moves, last } = validate(readFileSync(args[0] ?? 0, 'utf8'), step);
+  if (mode === '--svg') {
+    process.stdout.write(boardSvg(moves.slice(0, count)));
+    return;
+  }
   if (mode === '--csv' || mode === '--play') return writeContinuation(moves, count, continuation);
   const report = ['--wins', '--defense', '--try'].includes(mode)
     ? nextMoveReport(board, count, last, mode, square) : null;

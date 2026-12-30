@@ -432,6 +432,28 @@ test('numbered boards preserve move order and hide moves beyond the selected ste
   assert.deepEqual(render('--step', '0').flat(), Array(225).fill('.'));
 });
 
+test('SVG export of a historical step matches a truncated replay, including accessible text', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const run = (input, ...args) => spawnSync(process.execPath, [cli, ...args, '--svg'], { input, encoding: 'utf8' });
+  const prefix = 'move,stone,position\n1,black,A1\n2,white,O15\n';
+  const full = prefix + '3,black,H8\n';
+  const view = run(full, '--step', '2');
+  assert.equal(view.status, 0, view.stderr);
+  assert.equal(view.stdout, run(prefix).stdout);
+  assert.match(view.stdout, /^<svg [\s\S]*<\/svg>\s*$/);
+  assert.match(view.stdout, /<desc id="desc">1 black A1; 2 white O15<\/desc>/);
+  assert.doesNotMatch(view.stdout, /H8/);
+  assert.match(view.stdout, /Move 2\s*\/\s*White O15/);
+  assert.equal(view.stdout.match(/id="last-move"/g).length, 1);
+  const empty = run(full, '--step', '0');
+  assert.equal(empty.status, 0, empty.stderr);
+  assert.match(empty.stdout, /No stones placed/);
+  assert.doesNotMatch(empty.stdout, /A1|O15|H8|id="last-move"/);
+  const invalid = run(prefix + '3,black,A1\n', '--step', '2');
+  assert.equal(invalid.status, 1);
+  assert.equal(invalid.stdout, '');
+});
+
 test('three-digit move numbers stay under their column, and invalid replays produce no grid', () => {
   const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
   const generator = fileURLToPath(new URL('../examples/last-empty.mjs', import.meta.url));
