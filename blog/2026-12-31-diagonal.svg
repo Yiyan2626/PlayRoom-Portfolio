@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="774" viewBox="0 0 720 774" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">
+<title id="title">PlayRoom Gomoku - Move 10  /  White H8</title>
+<desc id="desc">White wins: 5 in a row from J6 to F10. 1 black A1; 2 white J6; 3 black B1; 4 white I7; 5 black D1; 6 white G9; 7 black F1; 8 white F10; 9 black H1; 10 white H8</desc>
+<rect width="720" height="774" rx="20" fill="#fbf2dd"/>
+<path d="M0 20Q0 0 20 0H700Q720 0 720 20V64H0Z" fill="#123e40"/>
+<text x="32" y="40" font-size="21" font-weight="bold" fill="#fff8e8">PlayRoom / Gomoku</text>
+<text x="688" y="40" font-size="20" text-anchor="end" fill="#fff8e8">Move 10  /  White H8</text>
+<g transform="translate(66 121)" text-anchor="middle" fill="#544531" font-size="16">
+<path d="M0 0v588M0 0h588" stroke="#ae966e" stroke-width="1.4"/>
+<text x="0" y="-28">A</text>
+<text x="-36" y="5">1</text>
+<path d="M42 0v588M0 42h588" stroke="#ae966e" stroke-width="1.4"/>
+<text x="42" y="-28">B</text>
+<text x="-36" y="47">2</text>
+<path d="M84 0v588M0 84h588" stroke="#ae966e" stroke-width="1.4"/>
+<text x="84" y="-28">C</text>
+<text x="-36" y="89">3</text>
+<path d="M126 0v588M0 126h588" stroke="#ae966e" stroke-width="1.4"/>
+<text x="126" y="-28">D</text>
+<text x="-36" y="131">4</text>
+<path d="M168 0v588M0 168h588" stroke="#ae966e" stroke-width="1.4"/>
+<text x="168" y="-28">E</text>
+<text x="-36" y="173">5</text>
+<path d="M210 0v588M0 210h588" stroke="#ae966e" stroke-width="1.4"/>
+<text x="210" y="-28">F</text>
+<text x="-36" y="215">6</text>
+<path d="M252 0v588M0 252h588" stroke="#ae966e" stroke-width="1.4"/>
+<text x="252" y="-28">G</text>
+<text x="-36" y="257">7</text>
+<path d="M294 0v588M0 294h588" stroke="#ae966e" stroke-width="1.4"/>
+<text x="294" y="-28">H</text>
+<text x="-36" y="299">8</text>
+<path d="M336 0v588M0 336h588" stroke="#ae966e" stroke-width="1.4"/>
+<text x="336" y="-28">I</text>
+<text x="-36" y="341">9</text>
+<path d="M378 0v588M0 378h588" stroke="#ae966e" stroke-width="1.4"/>
+<text x="378" y="-28">J</text>
+<text x="-36" y="383">10</text>
+<path d="M420 0v588M0 420h588" stroke="#ae966e" stroke-width="1.4"/>
+<text x="420" y="-28">K</text>
+<text x="-36" y="425">11</text>
+<path d="M462 0v588M0 462h588" stroke="#ae966e" stroke-width="1.4"/>
+<text x="462" y="-28">L</text>
+<text x="-36" y="467">12</text>
+<path d="M504 0v588M0 504h588" stroke="#ae966e" stroke-width="1.4"/>
+<text x="504" y="-28">M</text>
+<text x="-36" y="509">13</text>
+<path d="M546 0v588M0 546h588" stroke="#ae966e" stroke-width="1.4"/>
+<text x="546" y="-28">N</text>
+<text x="-36" y="551">14</text>
+<path d="M588 0v588M0 588h588" stroke="#ae966e" stroke-width="1.4"/>
+<text x="588" y="-28">O</text>
+<text x="-36" y="593">15</text>
+<circle cx="126" cy="126" r="4"/>
+<circle cx="462" cy="126" r="4"/>
+<circle cx="294" cy="294" r="4"/>
+<circle cx="126" cy="462" r="4"/>
+<circle cx="462" cy="462" r="4"/>
+<line id="winning-line" x1="378" y1="210" x2="210" y2="378" stroke="#139276" stroke-width="40" stroke-linecap="round"/>
+<g transform="translate(0 0)">
+<circle r="17" fill="#18272c" stroke="#18272c" stroke-width="1.5"/>
+<text y="5" font-weight="bold" font-size="15" fill="#ffffff">1</text></g>
+<g transform="translate(378 210)">
+<circle r="17" fill="#ffffff" stroke="#18272c" stroke-width="1.5"/>
+<text y="5" font-weight="bold" font-size="15" fill="#18272c">2</text></g>
+<g transform="translate(42 0)">
+<circle r="17" fill="#18272c" stroke="#18272c" stroke-width="1.5"/>
+<text y="5" font-weight="bold" font-size="15" fill="#ffffff">3</text></g>
+<g transform="translate(336 252)">
+<circle r="17" fill="#ffffff" stroke="#18272c" stroke-width="1.5"/>
+<text y="5" font-weight="bold" font-size="15" fill="#18272c">4</text></g>
+<g transform="translate(126 0)">
+<circle r="17" fill="#18272c" stroke="#18272c" stroke-width="1.5"/>
+<text y="5" font-weight="bold" font-size="15" fill="#ffffff">5</text></g>
+<g transform="translate(252 336)">
+<circle r="17" fill="#ffffff" stroke="#18272c" stroke-width="1.5"/>
+<text y="5" font-weight="bold" font-size="15" fill="#18272c">6</text></g>
+<g transform="translate(210 0)">
+<circle r="17" fill="#18272c" stroke="#18272c" stroke-width="1.5"/>
+<text y="5" font-weight="bold" font-size="15" fill="#ffffff">7</text></g>
+<g transform="translate(210 378)">
+<circle r="17" fill="#ffffff" stroke="#18272c" stroke-width="1.5"/>
+<text y="5" font-weight="bold" font-size="15" fill="#18272c">8</text></g>
+<g transform="translate(294 0)">
+<circle r="17" fill="#18272c" stroke="#18272c" stroke-width="1.5"/>
+<text y="5" font-weight="bold" font-size="15" fill="#ffffff">9</text></g>
+<g transform="translate(294 294)">
+<circle r="17" fill="#ffffff" stroke="#18272c" stroke-width="1.5"/>
+<circle id="last-move" r="19.5" fill="none" stroke="#c33920" stroke-width="3"/>
+<text y="5" font-weight="bold" font-size="15" fill="#18272c">10</text></g>
+</g>
+<text x="360" y="757" text-anchor="middle" font-size="18" font-weight="bold" fill="#123e40">White wins: 5 in a row from J6 to F10</text>
+</svg>

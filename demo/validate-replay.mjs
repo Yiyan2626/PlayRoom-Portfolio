@@ -133,7 +133,7 @@ function reportReplay(args) {
   }
   const { count, total, board, moves, last } = validate(readFileSync(args[0] ?? 0, 'utf8'), step);
   if (mode === '--svg') {
-    process.stdout.write(boardSvg(moves.slice(0, count)));
+    process.stdout.write(boardSvg(moves.slice(0, count), board));
     return;
   }
   if (mode === '--csv' || mode === '--play') return writeContinuation(moves, count, continuation);

@@ -454,6 +454,30 @@ test('SVG export of a historical step matches a truncated replay, including acce
   assert.equal(invalid.stdout, '');
 });
 
+test('SVG highlights the whole six-stone line only after its gap is filled', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const file = fileURLToPath(new URL('../examples/bridge.csv', import.meta.url));
+  const render = step => {
+    const result = spawnSync(process.execPath, [cli, '--step', String(step), '--svg', file], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
+  };
+  assert.doesNotMatch(render(10), /winning-line|wins:|black C1/);
+  const won = render(11);
+  assert.match(won, /<desc id="desc">Black wins: 6 in a row from A1 to F1/);
+  assert.match(won, /id="winning-line" x1="0" y1="0" x2="210" y2="0"/);
+  assert.match(won, /id="last-move"/);
+});
+
+test('SVG maps a white anti-diagonal win to its endpoints, not the final move', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const input = readFileSync(new URL('../examples/diagonal-gap.csv', import.meta.url), 'utf8');
+  const result = spawnSync(process.execPath, [cli, '--svg'], { input, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /White wins: 5 in a row from J6 to F10/);
+  assert.match(result.stdout, /id="winning-line" x1="378" y1="210" x2="210" y2="378"/);
+});
+
 test('three-digit move numbers stay under their column, and invalid replays produce no grid', () => {
   const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
   const generator = fileURLToPath(new URL('../examples/last-empty.mjs', import.meta.url));

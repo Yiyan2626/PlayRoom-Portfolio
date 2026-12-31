@@ -48,6 +48,8 @@ python demo/serve.py
 
 要分享带编号的棋盘图，在 PowerShell 中运行 `node demo/replay-sample.mjs --csv | node demo/validate-replay.mjs --step 8 --svg | Set-Content -Encoding utf8 move-8.svg`。红圈标出最后一手，标题和文字描述也只包含选定局面的信息。[预览导出的棋盘](blog/2026-12-30-move-8.svg)。
 
+棋局获胜时，SVG 用绿线标出经过最后一手的最长获胜连线，并在图下方和文字描述里列出胜方、连子数与两端坐标。多条连线等长时沿用 `--line` 的顺序，只标一条。[查看白棋在 H8 补成斜五的示例](blog/2026-12-31-winning-line.md)。
+
 要在棋盘上同时看到颜色和落子顺序，运行 `node demo/validate-replay.mjs --numbers demo/examples/bridge.csv`。例如 C1 的 `X11` 表示黑棋第 11 手。把 `--step 10` 放在 `--numbers` 前，C1 就会显示为空位。
 
 回看指定手数时，把 `--step N` 放在其他选项前。例如 `node demo/validate-replay.mjs --step 10 --wins demo/examples/bridge.csv` 会列出第 10 手后的胜点 C1。把 `--wins` 换成 `--board` 可查看当时的棋盘，省略则显示局面状态。手数从 0（空棋盘）到记录总手数。程序先检查完整棋谱，再重放到指定手数。
@@ -95,6 +97,6 @@ node --test demo/tests/model.test.mjs
 
 ## 开发记录怎么读
 
-[项目博客](docs/blog/README.md)用具体问题记录项目里的技术取舍。最新文章是[《把第 8 手做成题图，怎样确认第 9 手没藏在文件里？》](blog/2026-12-30-board-svg.md)。
+[项目博客](docs/blog/README.md)用具体问题记录项目里的技术取舍。最新文章是[《白棋最后下在 H8，为什么绿线从 J6 开始？》](blog/2026-12-31-winning-line.md)。
 
 公开仓库于 2026-11-18 从经筛选的项目代码建立。[开发时间线](docs/development-log.md)记录原工程中已核对的真实日期与成果；早期日期是历史整理，不是补造的公开提交。之后本仓库的真实变化可以直接在 `main` 的提交记录查看。
