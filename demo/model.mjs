@@ -8,16 +8,17 @@ export const PLAYERS = [
 export const emptyBoard = () => Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
 export const player = id => PLAYERS.find(item => item.id === id);
 
-export function winningRun(board, row, col) {
+// 保留每个方向的连续段，便于复盘展示一手同时形成的多条胜线。
+export function runsThrough(board, row, col) {
   const stone = board[row]?.[col];
-  if (!stone) return null;
+  if (!stone) return [];
   const directions = [
     { name: 'horizontal', dr: 0, dc: 1 },
     { name: 'vertical', dr: 1, dc: 0 },
     { name: 'diagonal', dr: 1, dc: 1 },
     { name: 'anti-diagonal', dr: 1, dc: -1 },
   ];
-  let longest = null;
+  const runs = [];
   for (const { name, dr, dc } of directions) {
     let count = 1, before = 0;
     for (const sign of [-1, 1]) {
@@ -28,9 +29,15 @@ export function winningRun(board, row, col) {
       // Offset of the last stone from the start of this line.
       if (sign === -1) before = count - 1;
     }
-    if (!longest || count > longest.count) {
-      longest = { count, direction: name, dr, dc, before };
-    }
+    runs.push({ count, direction: name, dr, dc, before });
+  }
+  return runs;
+}
+
+export function winningRun(board, row, col) {
+  let longest = null;
+  for (const run of runsThrough(board, row, col)) {
+    if (!longest || run.count > longest.count) longest = run;
   }
   return longest;
 }

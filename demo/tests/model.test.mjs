@@ -469,6 +469,29 @@ test('SVG highlights the whole six-stone line only after its gap is filled', () 
   assert.match(won, /id="last-move"/);
 });
 
+test('a shared winning square highlights both axes, including a shorter winning line', () => {
+  const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
+  const csv = readFileSync(new URL('../examples/cross-win.csv', import.meta.url), 'utf8');
+  const run = (input, ...args) => {
+    const result = spawnSync(process.execPath, [cli, ...args], { input, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
+  };
+  assert.doesNotMatch(run(csv, '--step', '16', '--svg'), /winning-line|wins:|black H8/);
+  assert.match(run(csv, '--step', '16', '--wins'), /immediate wins: H8\s*$/);
+  assert.match(run(csv, '--line'), /5 \(horizontal\): F8 G8 H8 I8 J8/);
+  // 多放一颗 K8 后，横线变为六连，竖线仍应显示。
+  const longer = csv.replace('17,black,H8', '17,black,K8\n18,white,A1\n19,black,H8');
+  for (const [input, horizontal] of [[csv, '5 in a row from F8 to J8'], [longer, '6 in a row from F8 to K8']]) {
+    const svg = run(input, '--svg');
+    assert.equal(svg.match(/<line /g).length, 2);
+    assert.equal(svg.match(/id="last-move"/g).length, 1);
+    const description = svg.match(/<desc id="desc">(.*?)<\/desc>/)[1];
+    assert.ok(description.includes(horizontal));
+    assert.match(description, /5 in a row from H6 to H10/);
+  }
+});
+
 test('SVG maps a white anti-diagonal win to its endpoints, not the final move', () => {
   const cli = fileURLToPath(new URL('../validate-replay.mjs', import.meta.url));
   const input = readFileSync(new URL('../examples/diagonal-gap.csv', import.meta.url), 'utf8');
